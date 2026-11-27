@@ -6,73 +6,40 @@
 
 // حساب الحد الأقصى المسموح به للتسجيل بناءً على المعدل التراكمي والفصل وحالة التخرج
 function getMaxAllowedSemesterCredits(cgpa, semId, totalCompletedHours = 0) {
+  // المادة (14) من اللائحة الرسمية
   if (semId === "summer_term") {
-    // الفصل الصيفي: حده الأقصى 6 ساعات، وللخريج 9 ساعات بموافقة
-    const isGraduating = (134 - totalCompletedHours) <= 9;
-    return {
-      max: isGraduating ? 9 : 6,
-      reason: isGraduating ? "فصل صيفي (حد أقصى استثنائي 9 ساعات لخريج)" : "فصل صيفي (الحد الأقصى المعتمد 6 ساعات)"
-    };
+    if (cgpa >= 3.00) return { max: 9, reason: "فصل صيفي (المادة 14): حد أقصى 9 ساعات لمعدل 3.00 فأكثر" };
+    return { max: 6, reason: "فصل صيفي (المادة 14): حد أقصى 6 ساعات لمعدل أقل من 3.00" };
   }
-
-  // فصول الخريف والربيع العادية
-  // ملاحظة: دليل اللائحة داخل الموقع يذكر حدًا مخفضًا 12 ساعة لمعدل أقل من 1.50،
-  // لكن هذا غير مؤكد من اللائحة الرسمية ولم يكن مطبقًا في الكود الأصلي، فتُرك موثقًا وغير مطبق.
-  if (cgpa < 1.50 && totalCompletedHours > 0) {
-    return {
-      max: 12,
-      reason: "⚠️ تحت الملاحظة الأكاديمية (معدل أقل من 1.50): الحد الأقصى 12 ساعة وفق دليل اللائحة (المادة 14 & 21)"
-    };
+  if (totalCompletedHours <= 0) {
+    return { max: 21, reason: "أول فصل للطالب (بلا معدل تراكمي): حد أقصى 21 ساعة (المادة 14)" };
   }
-  if (cgpa < 2.00 && totalCompletedHours > 0) {
-    return {
-      max: 14,
-      reason: "⚠️ تحت الملاحظة الأكاديمية (إنذار): الحد الأقصى 14 ساعة وفق المادة (14 & 21)"
-    };
-  }
-
-  // خريج متبقي له حتى 21 ساعة
-  if ((134 - totalCompletedHours) <= 21 && (134 - totalCompletedHours) > 0) {
-    return {
-      max: 21,
-      reason: "🎓 طالب خريج: مسموح بحد أقصى استثنائي 21 ساعة معتمدة للتخرج"
-    };
-  }
-
-  // طالب متفوق CGPA >= 3.00
-  if (cgpa >= 3.00) {
-    return {
-      max: 21,
-      reason: "⭐ طالب متفوق (معدل 3.00 فأكثر): يحق لك تسجيل حد أقصى 21 ساعة معتمدة"
-    };
-  }
-
-  return {
-    max: 18,
-    reason: "العبء الدراسي النظامي (الحد الأقصى 18 ساعة معتمدة)"
-  };
+  if (cgpa >= 3.00) return { max: 21, reason: "المعدل 3.00 فأكثر: حد أقصى 21 ساعة معتمدة (المادة 14)" };
+  if (cgpa >= 2.00) return { max: 18, reason: "المعدل من 2.00 إلى أقل من 3.00: حد أقصى 18 ساعة معتمدة (المادة 14)" };
+  if (cgpa >= 1.00) return { max: 15, reason: "⚠️ المعدل من 1.00 إلى أقل من 2.00: حد أقصى 15 ساعة معتمدة (المادة 14)" };
+  return { max: 12, reason: "⚠️ المعدل أقل من 1.00: حد أقصى 12 ساعة معتمدة (المادة 14)" };
 }
 
 // فحص أهلية التدريب الصيفي وفق الساعات المجتازة
 function checkSummerTrainingEligibility(totalEarnedHours, isTrain1Completed) {
   return {
     train1: {
-      eligible: totalEarnedHours >= 60,
-      requiredHours: 60,
-      diff: Math.max(0, 60 - totalEarnedHours),
-      message: totalEarnedHours >= 60 
-        ? "مؤهل للتسجيل في التدريب الصيفي (1) ✓ (اجتزت 60 ساعة فأكثر)" 
-        : `غير مؤهل للتدريب الصيفي (1): يلزم اجتياز 60 ساعة معتمدة (متبقي ${60 - totalEarnedHours} س)`
+      eligible: totalEarnedHours >= 30,
+      requiredHours: 30,
+      diff: Math.max(0, 30 - totalEarnedHours),
+      message: totalEarnedHours >= 30 
+        ? "مؤهل للتسجيل في التدريب الصيفي (1) ✓ (أتممت 30 ساعة فأكثر)" 
+        : `غير مؤهل للتدريب الصيفي (1): يلزم إتمام 30 ساعة معتمدة (متبقي ${30 - totalEarnedHours} س)`
     },
     train2: {
-      eligible: totalEarnedHours >= 90 && isTrain1Completed,
-      requiredHours: 90,
-      diff: Math.max(0, 90 - totalEarnedHours),
-      message: (totalEarnedHours >= 90 && isTrain1Completed)
-        ? "مؤهل للتسجيل في التدريب الصيفي (2) ✓ (اجتزت 90 ساعة وأنهيت تدريب 1)"
+      eligible: totalEarnedHours >= 30 && isTrain1Completed,
+      requiredHours: 30,
+      diff: Math.max(0, 30 - totalEarnedHours),
+      message: (totalEarnedHours >= 30 && isTrain1Completed)
+        ? "مؤهل للتسجيل في التدريب الصيفي (2) ✓ (أتممت 30 ساعة وأنهيت تدريب 1)"
         : !isTrain1Completed
           ? "غير مؤهل للتدريب الصيفي (2): يجب إنهاء التدريب الصيفي (1) أولاً"
-          : `غير مؤهل للتدريب الصيفي (2): يلزم اجتياز 90 ساعة معتمدة (متبقي ${90 - totalEarnedHours} س)`
+          : `غير مؤهل للتدريب الصيفي (2): يلزم إتمام 30 ساعة معتمدة (متبقي ${30 - totalEarnedHours} س)`
     }
   };
 }

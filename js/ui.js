@@ -133,7 +133,9 @@ function validateProfileField(input, regex, errorMsg) {
       }
 
       if (hasError) {
-        showToast("يرجى تصحيح الأخطاء في البيانات المُدخلة أولاً ⚠️", true);
+        const firstBad = [nameInput, codeInput, yearInput].find(el => el.classList.contains("border-rose-400"));
+        if (firstBad) { firstBad.scrollIntoView({ behavior: "smooth", block: "center" }); firstBad.focus(); }
+        showToast("يرجى تصحيح الأخطاء في البيانات المُدخلة أولاً ⚠️ (الاسم والكود والعام الجامعي مطلوبة)", true);
         return;
       }
 
@@ -1775,4 +1777,4 @@ function exportTranscriptToPDF() {
     // البديل المباشر
     window.print();
   }
-                  }
+}

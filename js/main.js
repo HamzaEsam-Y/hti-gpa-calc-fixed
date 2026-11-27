@@ -1,21 +1,3 @@
-function continueAsGuest() {
-  const overlay = document.getElementById("login-overlay");
-  if (overlay) overlay.style.display = "none";
-  if (typeof showToast === "function") {
-    showToast("أهلاً بك! تم الدخول بنجاح مع تفعيل الحفظ التلقائي المحلي 🚀");
-  }
-  if (typeof checkProfileCompletion === "function") {
-    const saved = localStorage.getItem("hti_gpa_state_v2");
-    checkProfileCompletion(saved ? JSON.parse(saved) : null);
-  }
-  // بوابة أول دخول بعد اختفاء شاشة الدخول: لو الملف مكتمل نفحص المقررات السابقة وسؤال الإنذارات
-  setTimeout(() => {
-    const profileModal = document.getElementById("profile-modal");
-    const profileOpen = profileModal && !profileModal.classList.contains("hidden");
-    if (!profileOpen && typeof runFirstEntryGate === "function") runFirstEntryGate();
-  }, 500);
-}
-
 /**
  * main.js - Application Lifecycle, Storage & Core Flow Controller
  */
@@ -171,7 +153,25 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
         document.getElementById("modalStudentBatch").value = nextBatch;
 
         // حساب الرصيد التراكمي السابق تلقائياً ووضعه في خانات الساعات السابقة
-        const summary = calculateHistoricalSummaryUpTo(current);
+        // الرصيد الجديد = الرصيد السابق المُدخل + مقررات السنة المنتهية (بدون إعادة عدّ سجلات السنوات الأقدم)
+        const prevHoursOld = parseFloat(document.getElementById("prevHoursInput")?.value) || 0;
+        const prevGpaOld = parseFloat(document.getElementById("prevGpaInput")?.value) || 0;
+        let yrAttempted = 0, yrPoints = 0, yrEarned = 0;
+        const yrData = getCurrentTableCourses();
+        SEMESTER_CONFIGS.forEach(sem => {
+          (yrData[sem.id] || []).forEach(c => {
+            if (!c.searchVal || !c.searchVal.trim() || c.grade === "W") return;
+            const p = GRADE_POINTS[c.grade] !== undefined ? GRADE_POINTS[c.grade] : 0;
+            yrAttempted += c.credits;
+            yrPoints += c.credits * p;
+            if (c.grade !== "F") yrEarned += c.credits;
+          });
+        });
+        const totAttempted = prevHoursOld + yrAttempted;
+        const summary = {
+          earnedHours: prevHoursOld + yrEarned,
+          cgpa: totAttempted > 0 ? ((prevHoursOld * prevGpaOld + yrPoints) / totAttempted) : 0
+        };
         const prevHoursInput = document.getElementById("prevHoursInput");
         const prevGpaInput = document.getElementById("prevGpaInput");
         if (prevHoursInput && prevGpaInput) {
@@ -266,10 +266,7 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
       ALL_BATCHES.forEach(b => {
         let semData = allYearsCourses[b] || {};
         if (b === currentViewYear && typeof getCurrentTableCourses === "function") {
-          const liveData = getCurrentTableCourses();
-          if (SEMESTER_CONFIGS.some(s => (liveData[s.id] || []).length > 0)) {
-            semData = liveData;
-          }
+          semData = getCurrentTableCourses();
         }
         SEMESTER_CONFIGS.forEach(sem => {
           const list = semData[sem.id] || [];
@@ -277,7 +274,8 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
             const code = extractCourseCode(c.searchVal);
             if (code === prereqCode) {
               foundRecord = true;
-              if (c.grade && c.grade !== "F" && c.grade !== "W") {
+              const isPriorBatchRec = ALL_BATCHES.indexOf(b) < ALL_BATCHES.indexOf(document.getElementById("displayStudentBatch")?.innerText || "الفرقة الأولى");
+              if (c.grade !== "F" && c.grade !== "W" && (c.grade || isPriorBatchRec)) {
                 hasPassed = true;
                 allAttemptsFailed = false;
               }
@@ -361,6 +359,26 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
             alertContainer.appendChild(dupDiv);
           }
 
+          // 1.5 مقرر محتسب ضمن الرصيد السابق
+          if (code && !row.querySelector(`#retake_${rowId}`)?.checked) {
+            const sb = document.getElementById("displayStudentBatch")?.innerText || "الفرقة الأولى";
+            const sbIdx = ALL_BATCHES.indexOf(sb);
+            let inPrior = false;
+            ALL_BATCHES.slice(0, Math.max(0, sbIdx)).forEach(pb => {
+              SEMESTER_CONFIGS.forEach(ps => {
+                (((allYearsCourses[pb] || {})[ps.id]) || []).forEach(pc => {
+                  if (extractCourseCode(pc.searchVal) === code && pc.grade !== "F" && pc.grade !== "W") inPrior = true;
+                });
+              });
+            });
+            if (inPrior && ALL_BATCHES.indexOf(currentViewYear) >= sbIdx) {
+              const pd = document.createElement("div");
+              pd.className = "flex items-center gap-1.5 p-1.5 bg-amber-50 border border-amber-300 rounded-lg text-[10px] font-bold text-amber-900 shadow-2xs";
+              pd.innerHTML = `<i data-lucide="info" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i><span>ℹ️ هذا المقرر مجتاز ومحتسب ضمن رصيد ساعاتك السابقة، فلن يُحتسب مرة ثانية. علّم "إعادة" إن كنت تعيده لتحسين التقدير.</span>`;
+              alertContainer.appendChild(pd);
+            }
+          }
+
           // 2. فحص المتطلب السابق
           if (code) {
             const prereqCheck = checkCoursePrerequisite(code, currentViewYear, sem.id);
@@ -435,10 +453,7 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
       ALL_BATCHES.forEach(b => {
         let semData = allYearsCourses[b] || {};
         if (b === currentViewYear && typeof getCurrentTableCourses === "function") {
-          const liveData = getCurrentTableCourses();
-          if (SEMESTER_CONFIGS.some(s => (liveData[s.id] || []).length > 0)) {
-            semData = liveData;
-          }
+          semData = getCurrentTableCourses();
         }
         SEMESTER_CONFIGS.forEach(sem => {
           const list = semData[sem.id] || [];
@@ -492,6 +507,9 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
         const courseKey = c.code || c.searchVal;
         const pts = GRADE_POINTS[c.grade] !== undefined ? GRADE_POINTS[c.grade] : 0;
 
+        // مقرر مجتاز مسبقاً ومحتسب ضمن الرصيد السابق: لا يُحتسب مرة ثانية إلا إذا عُلّم "إعادة"
+        if (!c.isRetake && !activeCoursesMap[courseKey] && priorCoursesMap[courseKey] && priorCoursesMap[courseKey].grade !== "F") return;
+
         // التحقق مما إذا كانت هذه المادة إعادة/تحسين لمادة سابقة مسجلة
         if (c.isRetake && activeCoursesMap[courseKey]) {
           const prev = activeCoursesMap[courseKey];
@@ -529,9 +547,11 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
 
         // تحديد سقف الدرجات عند الإعادة بعد الرسوب وفق المادة (20)
         let countedPts = pts;
-        if (c.isRetake && activeCoursesMap[courseKey] && activeCoursesMap[courseKey].grade === "F") {
-          // إعادة بعد رسوب: سقف التقدير B+ وفق نفس سلم النقاط المعتمد في الموقع
-          countedPts = Math.min(RETAKE_CAPS.fail_1.points, pts);
+        if (c.isRetake) {
+          // المادة (20): سقف التقدير حسب عدد مرات الرسوب السابقة: 1 = B+، 2 = C+، 3 فأكثر = D
+          const prevFails = activeCoursesMap[courseKey] ? (activeCoursesMap[courseKey].fails || 0) : 0;
+          const capKey = prevFails >= 3 ? "fail_3" : (prevFails === 2 ? "fail_2" : "fail_1");
+          countedPts = Math.min(RETAKE_CAPS[capKey].points, pts);
         }
 
         // إضافة المحاولة الجديدة
@@ -550,7 +570,9 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
           else compulsoryEarned += c.credits;
         }
 
+        const prevEntry = activeCoursesMap[courseKey];
         activeCoursesMap[courseKey] = {
+          fails: (prevEntry ? (prevEntry.fails || 0) : 0) + (c.grade === "F" ? 1 : 0),
           credits: c.credits,
           pts: countedPts,
           grade: c.grade,
@@ -824,6 +846,8 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
         let anySemesterCalculated = false;
 
         ALL_BATCHES.forEach(b => {
+          // سنوات سابقة لفرقة الطالب محتسبة أصلاً ضمن الساعات/المعدل السابق المُدخل: لا تُعد إنذارات من جديد
+          if (studentBatch !== "الفرقة الأولى" && ALL_BATCHES.indexOf(b) < currentBatchIdxNow) return;
           const semData = (b === currentViewYear) ? getCurrentTableCourses() : (allYearsCourses[b] || {});
           SEMESTER_CONFIGS.forEach(sem => {
             const list = semData[sem.id] || [];
@@ -832,6 +856,7 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
 
             list.forEach(c => {
               if (c.grade === "W") return;
+              if (!c.searchVal || !c.searchVal.trim()) return;
               const pts = GRADE_POINTS[c.grade] !== undefined ? GRADE_POINTS[c.grade] : 0;
               semAttempted += c.credits;
               semPts += (c.credits * pts);
@@ -2068,6 +2093,7 @@ function checkPastCoursesRequirement() {
     function showToast(msg, isError = false) {
       const toast = document.getElementById("toastNotification");
       document.getElementById("toastMessage").innerText = msg;
+      toast.style.zIndex = "300";
       toast.classList.remove("translate-y-24", "opacity-0");
       setTimeout(() => toast.classList.add("translate-y-24", "opacity-0"), 3000);
     }
@@ -2238,7 +2264,7 @@ document.addEventListener("DOMContentLoaded", () => {
       recalculateAll();
       renderCoursesTree("");
       lucide.createIcons();
-      // بوابة أول دخول تُستدعى بعد اختيار «المتابعة كزائر» أو بعد تحميل بيانات الحساب السحابية، لا هنا، حتى لا تظهر النوافذ خلف شاشة الدخول.
+      // بوابة أول دخول تُستدعى بعد تحميل بيانات الحساب السحابية، لا هنا، حتى لا تظهر النوافذ خلف شاشة الدخول.
 
       // منع إغلاق نافذة المقررات السابقة بـ ESC في وضع الإجبار
       document.addEventListener("keydown", (e) => {

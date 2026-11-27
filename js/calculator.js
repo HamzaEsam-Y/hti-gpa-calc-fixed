@@ -18,6 +18,12 @@ function getMaxAllowedSemesterCredits(cgpa, semId, totalCompletedHours = 0) {
   // فصول الخريف والربيع العادية
   // ملاحظة: دليل اللائحة داخل الموقع يذكر حدًا مخفضًا 12 ساعة لمعدل أقل من 1.50،
   // لكن هذا غير مؤكد من اللائحة الرسمية ولم يكن مطبقًا في الكود الأصلي، فتُرك موثقًا وغير مطبق.
+  if (cgpa < 1.50 && totalCompletedHours > 0) {
+    return {
+      max: 12,
+      reason: "⚠️ تحت الملاحظة الأكاديمية (معدل أقل من 1.50): الحد الأقصى 12 ساعة وفق دليل اللائحة (المادة 14 & 21)"
+    };
+  }
   if (cgpa < 2.00 && totalCompletedHours > 0) {
     return {
       max: 14,

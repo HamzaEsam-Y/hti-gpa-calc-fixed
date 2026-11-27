@@ -736,8 +736,8 @@ function getCurrentTableCourses() {
       if (trainNum === 1 && totalEarned < 30 && isChecked) {
         showToast("⚠️ تنبيه اللائحة (المادة 22): يشترط للتسجيل في التدريب الصيفي 1 إنهاء 30 ساعة معتمدة أولاً.", true);
       }
-      if (trainNum === 2 && totalEarned < 60 && isChecked) {
-        showToast("⚠️ تنبيه اللائحة (المادة 22): يشترط للتسجيل في التدريب الصيفي 2 إنهاء 60 ساعة معتمدة أولاً.", true);
+      if (trainNum === 2 && totalEarned < 30 && isChecked) {
+        showToast("⚠️ تنبيه اللائحة (المادة 22): يشترط للتسجيل في التدريب الصيفي 2 إنهاء 30 ساعة معتمدة أولاً.", true);
       }
       summerTrainingState[`train${trainNum}`] = isChecked;
       autoSaveAll();

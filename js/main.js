@@ -548,7 +548,7 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
         // تحديد سقف الدرجات عند الإعادة بعد الرسوب وفق المادة (20)
         let countedPts = pts;
         if (c.isRetake) {
-          // المادة (20): سقف التقدير حسب عدد مرات الرسوب السابقة: 1 = B+، 2 = C+، 3 فأكثر = D
+          // المادة (20): سقف التقدير حسب عدد مرات الرسوب السابقة: 1 = B+، 2 = C+، 3 فأكثر = D+
           const prevFails = activeCoursesMap[courseKey] ? (activeCoursesMap[courseKey].fails || 0) : 0;
           const capKey = prevFails >= 3 ? "fail_3" : (prevFails === 2 ? "fail_2" : "fail_1");
           countedPts = Math.min(RETAKE_CAPS[capKey].points, pts);
@@ -726,7 +726,7 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
         t1Notice.innerText = grandEarnedHours >= 30 ? "مستوفٍ لشرط الساعات (30+ ساعة) وجاهز للتسجيل ✓" : `متبقي ${30 - grandEarnedHours} ساعة لفتح شرط التسجيل (المادة 22)`;
       }
       if (t2Notice) {
-        t2Notice.innerText = grandEarnedHours >= 60 ? "مستوفٍ لشرط الساعات (60+ ساعة) وجاهز للتسجيل ✓" : `متبقي ${60 - grandEarnedHours} ساعة لفتح شرط التسجيل (المادة 22)`;
+        t2Notice.innerText = grandEarnedHours >= 30 ? "مستوفٍ لشرط الساعات (30+ ساعة) وجاهز للتسجيل ✓" : `متبقي ${30 - grandEarnedHours} ساعة لفتح شرط التسجيل (المادة 22)`;
       }
 
       // تقدير الحرف والتنبيهات
@@ -808,7 +808,7 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
         if (cb2 && cb2.checked) {
           t2Notice.innerHTML = "<span class='text-emerald-700 font-bold'>تم إنجاز التدريب الصيفي الثاني بنجاح ✓</span>";
           t2Box.className = "flex items-start gap-2.5 p-2.5 rounded-xl border border-emerald-300 bg-emerald-50/70 transition cursor-pointer select-none";
-        } else if (grandEarnedHours >= 60 && cb1 && cb1.checked) {
+        } else if (grandEarnedHours >= 30 && cb1 && cb1.checked) {
           t2Notice.innerHTML = `<span class='text-emerald-600 font-bold'>أنت مؤهل للتسجيل الآن ✓ (أنجزت ${grandEarnedHours} من 60 س وأنهيت تدريب 1)</span>`;
           t2Box.className = "flex items-start gap-2.5 p-2.5 rounded-xl border border-emerald-200 bg-white hover:bg-emerald-50/40 transition cursor-pointer select-none";
         } else {
@@ -843,6 +843,7 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
         let runningAttempted = (studentBatch !== "الفرقة الأولى") ? pHours : 0;
         let runningPoints = (studentBatch !== "الفرقة الأولى") ? (pHours * pGpa) : 0;
         let consecutiveWarnings = initialWarnings;
+        let totalWarnings = initialWarnings; // المادة 21: 6 إنذارات متفرقة تؤدي للفصل أيضاً
         let anySemesterCalculated = false;
 
         ALL_BATCHES.forEach(b => {
@@ -870,6 +871,7 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
 
               if (semEndingCgpa < 2.00) {
                 consecutiveWarnings++;
+                totalWarnings++;
               } else {
                 consecutiveWarnings = 0; // زال الإنذار لارتفاع المعدل التراكمي فوق 2.00
               }
@@ -898,6 +900,7 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
         const displayWarnings = consecutiveWarnings > 0 ? consecutiveWarnings : (hasPriorWarn ? priorWarnCount : 0);
         const isHistoricalOnly = consecutiveWarnings === 0 && displayWarnings > 0;
 
+        const dismissedBySix = currentlyOnWarning && totalWarnings >= 6 && displayWarnings < 4;
         const cappedConsecutive = Math.min(4, displayWarnings);
         warnCount.innerText = `${cappedConsecutive} / 4`;
 
@@ -923,7 +926,11 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
           }
         }
 
-        if (displayWarnings === 0) {
+        if (dismissedBySix) {
+          warningBadge.innerText = `فصل أكاديمي (${totalWarnings} إنذارات متفرقة)`;
+          warningBadge.className = "text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-rose-600 text-white animate-pulse shadow-sm";
+          warningDetail.innerText = "🚨 بلغت 6 إنذارات أكاديمية متفرقة: تنص المادة (21) على الفصل من المعهد. إن كنت حاصلاً على 80% من ساعات التخرج تُمنح فرصة أخيرة لفصلين دراسيين أساسيين.";
+        } else if (displayWarnings === 0) {
           warningBadge.innerText = "حالة ممتازة";
           warningBadge.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
           warningDetail.innerText = "المعدل أعلى من 2.00 (الحد الآمن). لا توجد إنذارات أكاديمية قائمة.";
@@ -936,7 +943,7 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
         } else if (displayWarnings === 1) {
           warningBadge.innerText = "إنذار أول (1 / 4)";
           warningBadge.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800";
-          warningDetail.innerText = "إنذار أكاديمي أول: انخفض المعدل عن 2.00. أنت تحت الملاحظة الأكاديمية (الحد الأقصى للتسجيل 12-14 ساعة معتمدة - المادة 14 & 21).";
+          warningDetail.innerText = "إنذار أكاديمي أول: انخفض المعدل عن 2.00. أنت تحت الملاحظة الأكاديمية (الحد الأقصى للتسجيل 12-15 ساعة معتمدة - المادة 14 & 21).";
         } else if (displayWarnings === 2) {
           warningBadge.innerText = "إنذار ثانٍ (2 / 4)";
           warningBadge.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-900";
@@ -948,7 +955,7 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
         } else {
           warningBadge.innerText = "فصل أكاديمي (4 / 4)";
           warningBadge.className = "text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-rose-600 text-white animate-pulse shadow-sm";
-          warningDetail.innerText = "🚨 تجاوزت 4 إنذارات أكاديمية متتالية: تنص اللائحة (المادة 21-ب) على الفصل الأكاديمي النهائي، ما لم يمنحك مجلس الإدارة فصلاً استثنائياً وفق المادة (21-ج).";
+          warningDetail.innerText = "🚨 تجاوزت 4 إنذارات أكاديمية متتالية: تنص المادة (21) على الفصل من المعهد، ويُمنح الطالب الحاصل على 80% من ساعات التخرج فرصة أخيرة لفصلين دراسيين أساسيين (لا يشمل الصيفي).";
         }
       }
 

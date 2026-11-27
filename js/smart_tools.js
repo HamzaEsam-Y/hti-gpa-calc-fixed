@@ -414,7 +414,12 @@
         return;
       }
 
+      let usedRows = 0;
       rows.forEach(row => {
+        // تجاهل الصفوف التي لم يُختَر لها مقرر
+        const rowSearch = (row.querySelector('input[type="text"]')?.value || "").trim();
+        if (!rowSearch) return;
+        usedRows++;
         const selects = row.querySelectorAll("select");
         const credits = parseFloat(selects[0].value);
         const bestGradePt = parseFloat(selects[1].value);
@@ -426,6 +431,13 @@
         worstPoints += credits * worstGradePt;
         realisticPoints += credits * realisticGradePt;
       });
+
+      if (usedRows === 0) {
+        resDiv.classList.remove("hidden");
+        resDiv.className = "mt-4 p-4 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-sm";
+        resDiv.innerHTML = `⚠️ اختر مقرراً واحداً على الأقل (الصفوف التي لم يُختر لها مقرر لا تدخل في الحساب).`;
+        return;
+      }
 
       const totalHours = hOld + totalNewHours;
       const bestCgpa = Math.min(4.00, bestPoints / totalHours);

@@ -233,12 +233,24 @@
       `;
     }
 
+    function validatePrevInputs(hOld, oldGpa, resDiv) {
+      let msg = "";
+      if (!isNaN(hOld) && hOld <= 0) msg = "⚠️ الساعات السابقة يجب أن تكون أكبر من صفر.";
+      else if (!isNaN(oldGpa) && (oldGpa < 0 || oldGpa > 4)) msg = "⚠️ المعدل التراكمي السابق يجب أن يكون بين 0 و 4.00.";
+      if (!msg) return true;
+      resDiv.innerHTML = `<span class="text-rose-600 font-bold">${msg}</span>`;
+      resDiv.className = "mt-4 p-4 rounded-xl border border-rose-200 bg-rose-50 text-sm";
+      resDiv.classList.remove("hidden");
+      return false;
+    }
+
     function calculateTargetGpaTool() {
       const hOld = parseFloat(document.getElementById("t1_Hold").value);
       const oldGpa = parseFloat(document.getElementById("t1_OldGpa").value);
       const hNew = parseFloat(document.getElementById("t1_Hnew").value);
       const targetGpa = parseFloat(document.getElementById("t1_TargetGpa").value);
       const resDiv = document.getElementById("t1_result");
+      if (!validatePrevInputs(hOld, oldGpa, resDiv)) return;
 
       if (isNaN(hOld) || isNaN(oldGpa) || isNaN(hNew) || isNaN(targetGpa) || hNew <= 0) {
         resDiv.innerHTML = `<span class="text-rose-600 font-bold">يرجى إدخال جميع الحقول بصورة صحيحة.</span>`;
@@ -267,6 +279,7 @@
       const oldGpa = parseFloat(document.getElementById("t2_OldGpa").value);
       const hNew = parseFloat(document.getElementById("t2_Hnew").value);
       const resDiv = document.getElementById("t2_result");
+      if (!validatePrevInputs(hOld, oldGpa, resDiv)) return;
 
       if (isNaN(hOld) || isNaN(oldGpa) || isNaN(hNew) || hNew <= 0) {
         resDiv.innerHTML = `<span class="text-rose-600 font-bold">يرجى إدخال البيانات بصورة صحيحة.</span>`;
@@ -298,6 +311,7 @@
       const oldGradePts = parseFloat(document.getElementById("t3_OldGrade").value);
       let rawExpectedPts = parseFloat(document.getElementById("t3_NewGrade").value);
       const resDiv = document.getElementById("t3_result");
+      if (!validatePrevInputs(hOld, oldGpa, resDiv)) return;
 
       if (isNaN(hOld) || isNaN(oldGpa) || hOld <= 0) {
         resDiv.innerHTML = `<span class="text-rose-600 font-bold">يرجى إدخال الساعات السابقة والمعدل الحالي بصورة صحيحة.</span>`;
@@ -393,6 +407,7 @@
       const oldGpa = parseFloat(document.getElementById("t4_OldGpa").value);
       const tbody = document.getElementById("bestWorstCoursesTable");
       const resDiv = document.getElementById("t4_result");
+      if (!validatePrevInputs(hOld, oldGpa, resDiv)) return;
 
       if (isNaN(hOld) || isNaN(oldGpa)) {
         resDiv.classList.remove("hidden");

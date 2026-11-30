@@ -85,3 +85,129 @@ window.addEventListener("load", () => {
   wrapped.__pastCoursesWrapped = true;
   window.saveProfileData = wrapped;
 });
+
+// Current-year courses section on the completed-courses page (years 2, 3 and 4).
+// Unticked by default. Ticked courses count as earned hours (no grade) and stay out of the GPA table.
+window.addEventListener("load", () => {
+  const origRender = window.renderPastCoursesChecklist;
+  const origCounters = window.updatePastModalCounters;
+  const origSave = window.savePastCoursesSelection;
+  const origPrevPage = window.openPrevGpaPage;
+  if (typeof origRender !== "function" || origRender.__cyWrapped) return;
+
+  const batchName = () => (document.getElementById("displayStudentBatch")?.innerText || "").trim();
+
+  window.renderPastCoursesChecklist = function (currentBatch) {
+    const result = origRender.apply(this, arguments);
+    try {
+      const idx = ALL_BATCHES.indexOf(currentBatch);
+      const container = document.getElementById("pastCoursesListContainer");
+      if (idx < 1 || !container) return result;
+      const level = String(idx + 1);
+      const recorded = {};
+      ALL_BATCHES.slice(0, idx).forEach((b) => SEMESTER_CONFIGS.forEach((s) => {
+        ((allYearsCourses[b] && allYearsCourses[b][s.id]) || []).forEach((c) => {
+          const code = extractCourseCode(c.searchVal);
+          if (code) recorded[code] = c.grade;
+        });
+      }));
+      const list = COURSE_CATALOG.filter((c) => {
+        if (c.type !== "إجباري") return false;
+        const m = c.code.match(/\d{3}/);
+        return m && m[0].charAt(0) === level;
+      });
+      if (!list.length) return result;
+      const total = list.reduce((s, c) => s + c.credits, 0);
+      const section = document.createElement("div");
+      section.id = "currentYearSection";
+      section.className = "bg-white p-4 sm:p-5 rounded-2xl border border-sky-200 shadow-2xs space-y-3";
+      section.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-sky-100">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-sky-600 text-white font-black text-xs flex items-center justify-center">${level}</span>
+            <h4 class="text-sm font-extrabold text-slate-800">مواد سنتك الحالية (${currentBatch})</h4>
+          </div>
+          <span class="text-[11px] font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-lg">${list.length} مقررات · ${total} ساعة</span>
+        </div>
+        <p class="text-[11px] font-bold text-sky-800 bg-sky-50 border border-sky-200 rounded-lg px-3 py-2">علّم فقط المواد التي أنهيتها فعلاً من سنتك الحالية (مثل الفصل الأول). غير المعلّمة تظل متاحة للتسجيل.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>`;
+      const grid = section.querySelector(".grid");
+      list.forEach((c) => {
+        const checked = (c.code in recorded) && recorded[c.code] !== "F";
+        const safe = c.code.replace(/\s+/g, "_");
+        const label = document.createElement("label");
+        label.className = "past-course-row flex items-center justify-between gap-2 p-2.5 bg-slate-50 hover:bg-sky-50/50 rounded-xl border border-slate-200 hover:border-sky-300 transition cursor-pointer select-none";
+        label.dataset.search = `${c.code} ${c.codeAr || ""} ${c.nameAr} ${c.nameEn}`;
+        label.innerHTML = `
+          <div class="flex items-center gap-2.5 overflow-hidden">
+            <input type="checkbox" id="cy_chk_${safe}" data-code="${c.code}" data-credits="${c.credits}" onchange="updatePastModalCounters()" ${checked ? "checked" : ""} class="cy-course-checkbox w-4 h-4 text-sky-600 rounded cursor-pointer shrink-0">
+            <div class="truncate">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-mono font-black text-slate-800 text-[11px] bg-white px-1.5 py-0.5 rounded border border-slate-200" dir="ltr">${c.code}</span>
+                <strong class="text-xs text-slate-800 truncate">${c.nameAr}</strong>
+              </div>
+              <span class="text-[9px] text-slate-400 font-medium block truncate" dir="ltr">${c.nameEn}</span>
+            </div>
+          </div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 shrink-0">${c.credits} س</span>`;
+        grid.appendChild(label);
+      });
+      container.appendChild(section);
+      window.updatePastModalCounters();
+    } catch (e) { console.error(e); }
+    return result;
+  };
+  window.renderPastCoursesChecklist.__cyWrapped = true;
+
+  window.updatePastModalCounters = function () {
+    const result = origCounters.apply(this, arguments);
+    let h = 0, n = 0;
+    document.querySelectorAll(".cy-course-checkbox:checked").forEach((chk) => {
+      n++; h += parseInt(chk.dataset.credits) || 3;
+    });
+    const hEl = document.getElementById("pastModalHoursCount");
+    const cEl = document.getElementById("pastModalCoursesCount");
+    if (hEl) hEl.innerText = (parseInt(hEl.innerText) || 0) + h;
+    if (cEl) cEl.innerText = (parseInt(cEl.innerText) || 0) + n;
+    return result;
+  };
+
+  window.savePastCoursesSelection = function () {
+    const picked = Array.from(document.querySelectorAll(".cy-course-checkbox:checked"))
+      .map((chk) => ({ code: chk.dataset.code, credits: parseInt(chk.dataset.credits) || 3 }));
+    const batch = batchName();
+    const idx = ALL_BATCHES.indexOf(batch);
+    const modal = document.getElementById("past-courses-modal");
+    window.__cyExtra = { hours: picked.reduce((s, p) => s + p.credits, 0), count: picked.length };
+    const result = origSave.apply(this, arguments);
+    const saved = modal && modal.classList.contains("hidden");
+    if (!saved || idx < 1) { window.__cyExtra = null; return result; }
+    try {
+      const target = ALL_BATCHES[idx - 1];
+      if (!allYearsCourses[target]) allYearsCourses[target] = { term_1: [], term_2: [], summer_term: [] };
+      picked.forEach((p) => {
+        const cat = COURSE_CATALOG.find((c) => c.code.toUpperCase() === p.code.toUpperCase());
+        const sched = (typeof STANDARD_COURSE_SCHEDULE !== "undefined" && STANDARD_COURSE_SCHEDULE[p.code]) || {};
+        const sem = allYearsCourses[target][sched.semId] ? sched.semId : "term_1";
+        allYearsCourses[target][sem].push({
+          searchVal: cat ? `${cat.code} - ${cat.nameAr} (${cat.nameEn})` : p.code,
+          credits: p.credits, grade: "", gradeConfirmed: false, isRetake: false
+        });
+      });
+      const hoursInput = document.getElementById("prevHoursInput");
+      if (hoursInput && window.__cyExtra.hours) {
+        hoursInput.value = (parseFloat(hoursInput.value) || 0) + window.__cyExtra.hours;
+      }
+      if (typeof handlePrevDataInput === "function") handlePrevDataInput(false);
+      recalculateAll();
+      autoSaveAll();
+    } catch (e) { console.error(e); }
+    return result;
+  };
+
+  window.openPrevGpaPage = function (earnedHours, coursesCount) {
+    const x = window.__cyExtra || { hours: 0, count: 0 };
+    window.__cyExtra = null;
+    return origPrevPage.call(this, earnedHours + x.hours, coursesCount + x.count);
+  };
+});

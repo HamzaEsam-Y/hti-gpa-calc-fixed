@@ -73,7 +73,9 @@ window.addEventListener("load", () => {
     const firstYear = (typeof ALL_BATCHES !== "undefined" && ALL_BATCHES[0]) || "";
     let saved = null;
     let cleared = false;
-    if (wanted && wanted !== before && wanted !== firstYear) {
+    const closeBtn = document.getElementById("closeProfileModalBtn");
+    const isRegistration = !!closeBtn && closeBtn.classList.contains("hidden");
+    if (wanted && (wanted !== before || isRegistration) && wanted !== firstYear) {
       try { saved = localStorage.getItem(KEY); localStorage.removeItem(KEY); cleared = true; } catch (e) {}
     }
     const result = original.apply(this, arguments);

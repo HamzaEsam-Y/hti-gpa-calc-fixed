@@ -976,7 +976,9 @@ function getCurrentTableCourses() {
                 const pCourse = COURSE_CATALOG.find(c => c.code.toUpperCase() === match.prereq.toUpperCase());
                 const pTitle = pCourse ? ` (${pCourse.nameAr})` : '';
                 const pStatus = checkCoursePrerequisite(match.code, currentViewYear, activeSelectedSemester);
-                if (pStatus.status === "ok") {
+                if (pStatus.status === "ok" && pStatus.plannedConcurrent) {
+                  return `<span class="text-[10px] text-slate-700 font-bold bg-slate-50 px-1.5 py-0.5 rounded border border-slate-200">متطلب: <span dir="ltr">${match.prereq}</span>${pTitle} (بالتزامن حسب الخطة)</span>`;
+                } else if (pStatus.status === "ok") {
                   return `<span class="text-[10px] text-emerald-800 font-bold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">متطلب: <span dir="ltr">${match.prereq}</span>${pTitle} (مجتاز ✓)</span>`;
                 } else if (pStatus.status === "failed") {
                   return `<span class="text-[10px] text-rose-800 font-black bg-rose-100 px-1.5 py-0.5 rounded border border-rose-300">متطلب: <span dir="ltr">${match.prereq}</span>${pTitle} (راسب F 🚨)</span>`;

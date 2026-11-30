@@ -612,7 +612,17 @@ if (!foundRecord && laterTermOnly) { return { status: "not_taken", prereqCode, p
 
         // تحديد سقف الدرجات عند الإعادة بعد الرسوب وفق المادة (20)
         let countedPts = pts;
+        // المادة (20-ب): إعادة مقرر ناجح لغرض التحسين تُحتسب بدرجتها كما هي دون سقف؛ السقف (20-أ) فقط بعد الرسوب
+        let retakeAfterFail = true;
         if (isRetakeEff) {
+          const prevAtt = activeCoursesMap[courseKey];
+          if (prevAtt) retakeAfterFail = prevAtt.grade === "F";
+          else {
+            const pr = priorCoursesMap[courseKey];
+            if (pr && pr.grade !== "F" && pr.grade !== "W") retakeAfterFail = false;
+          }
+        }
+        if (isRetakeEff && retakeAfterFail) {
           // المادة (20): سقف التقدير حسب عدد مرات الرسوب السابقة: 1 = B+، 2 = C+، 3 فأكثر = D+
           const prevFails = activeCoursesMap[courseKey] ? (activeCoursesMap[courseKey].fails || 0) : 0;
           const capKey = prevFails >= 3 ? "fail_3" : (prevFails === 2 ? "fail_2" : "fail_1");

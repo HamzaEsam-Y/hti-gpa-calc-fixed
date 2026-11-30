@@ -426,6 +426,23 @@ if (!foundRecord && laterTermOnly) { return { status: "not_taken", prereqCode, p
           // تجاهل الصفوف الفارغة التي لم يتم اختيار مقرر لها بعد (لا تدخل في الحساب)
           if (!searchVal) return;
 
+          // قفل الساعات المعتمدة لمقررات الكتالوج (القيمة ثابتة حسب الكتالوج)
+          {
+            const lockCode = extractCourseCode(searchVal);
+            const lockSel = document.getElementById(`credits_${rowId}`);
+            const lockCat = lockCode ? COURSE_CATALOG.find(x => !x.isCustom && x.code.toUpperCase() === lockCode.toUpperCase()) : null;
+            if (lockSel) {
+              if (lockCat && lockCat.credits) {
+                if (String(lockSel.value) !== String(lockCat.credits)) lockSel.value = String(lockCat.credits);
+                lockSel.disabled = true;
+                lockSel.title = "ساعات المقرر ثابتة حسب الكتالوج";
+              } else {
+                lockSel.disabled = false;
+                lockSel.title = "";
+              }
+            }
+          }
+
           // المقرر المكرر في نفس الفصل يُحتسب مرة واحدة فقط
           const dupCode = extractCourseCode(searchVal);
           if (dupCode) {
@@ -732,6 +749,17 @@ if (!foundRecord && laterTermOnly) { return { status: "not_taken", prereqCode, p
         }
       });
 
+      // 3.5 الحد الأدنى للتسجيل في الفصل الاعتيادي: 9 ساعات (المادة 13)
+      SEMESTER_CONFIGS.forEach(sem => {
+        if (sem.id === "summer_term") return;
+        const minHours = parseFloat(document.getElementById(`semHours-${sem.id}`)?.innerText) || 0;
+        const minBanner = document.getElementById(`semLimitWarning-${sem.id}`);
+        if (minBanner && minHours > 0 && minHours < 9) {
+          minBanner.classList.remove("hidden");
+          minBanner.innerHTML = `<span>تنبيه اللائحة (المادة 13): الحد الأدنى للتسجيل في الفصل الاعتيادي 9 ساعات معتمدة (المسجل حالياً ${minHours} ساعة)، ولا يجوز التسجيل بأقل من ذلك إلا في فصل التخرج.</span>`;
+        }
+      });
+
       // 4. تحديث مؤشرات التخرج الإجبارية والاختيارية ومشروع التخرج (سقف 24 س للمواد الاختيارية)
       const countedProject = Math.min(6, projectEarned);
       const countedCompulsory = Math.min(104, compulsoryEarned) + countedProject; // الإجباري 110 شامل مشروع التخرج
@@ -796,7 +824,7 @@ if (!foundRecord && laterTermOnly) { return { status: "not_taken", prereqCode, p
       if (projEl) projEl.innerText = countedProject;
       if (projStatusEl) {
         if (projectEarned >= 6) {
-          projStatusEl.innerText = "اكتمل مشروع التخرج بنجاح (CS 498 & 499) 🎓";
+          projStatusEl.innerText = "اكتمل مشروع التخرج بنجاح (\u2066CS 498 & CS 499\u2069) 🎓";
           projStatusEl.className = "text-[10px] text-emerald-800 font-bold block mt-1";
         } else if (grandEarnedHours >= 94) {
           projStatusEl.innerText = "مستوفٍ لشرط الساعات (94+ ساعة) ومؤهل للتسجيل ✓";

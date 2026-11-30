@@ -347,7 +347,7 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
             hasDup = true;
             const dupDiv = document.createElement("div");
             dupDiv.className = "flex items-center gap-1.5 p-1.5 bg-rose-50 border border-rose-300 rounded-lg text-[10px] font-bold text-rose-800 shadow-2xs";
-            dupDiv.innerHTML = `<i data-lucide="alert-octagon" class="w-3.5 h-3.5 text-rose-600 shrink-0"></i><span>⚠️ تنبيه تكرار: هذا المقرر مسجل أكثر من مرة في نفس هذا الفصل الدراسي!</span>`;
+            dupDiv.innerHTML = `<i data-lucide="alert-octagon" class="w-3.5 h-3.5 text-rose-600 shrink-0"></i><span>⚠️ تنبيه تكرار: هذا المقرر مسجل أكثر من مرة في نفس هذا الفصل الدراسي، ولن يُحتسب إلا مرة واحدة (علّم \"إعادة\" فقط إن كانت محاولة جديدة بعد رسوب أو تحسين)!</span>`;
             alertContainer.appendChild(dupDiv);
           }
 
@@ -412,11 +412,19 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
         let semPoints = 0;
 
         let semCourseCount = 0;
+        const semSeenCodes = {};
         tbody.querySelectorAll("tr").forEach(row => {
           const rowId = row.id;
           const searchVal = (document.getElementById(`search_${rowId}`)?.value || "").trim();
           // تجاهل الصفوف الفارغة التي لم يتم اختيار مقرر لها بعد (لا تدخل في الحساب)
           if (!searchVal) return;
+
+          // المقرر المكرر في نفس الفصل يُحتسب مرة واحدة فقط
+          const dupCode = extractCourseCode(searchVal);
+          if (dupCode) {
+            if (semSeenCodes[dupCode]) return;
+            semSeenCodes[dupCode] = true;
+          }
 
           const credits = parseFloat(document.getElementById(`credits_${rowId}`)?.value) || 0;
           const grade = document.getElementById(`grade_${rowId}`)?.value;
@@ -499,11 +507,19 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
         const courseKey = c.code || c.searchVal;
         const pts = GRADE_POINTS[c.grade] !== undefined ? GRADE_POINTS[c.grade] : 0;
 
+        // كشف الإعادة تلقائياً: نفس المقرر مكرر دون علامة "إعادة".
+        // إن كانت المحاولة السابقة F تُعامل كإعادة، وإلا يُحتسب المقرر مرة واحدة فقط.
+        let isRetakeEff = !!c.isRetake;
+        if (!isRetakeEff && activeCoursesMap[courseKey]) {
+          if (activeCoursesMap[courseKey].grade === "F") isRetakeEff = true;
+          else return;
+        }
+
         // مقرر مجتاز مسبقاً ومحتسب ضمن الرصيد السابق: لا يُحتسب مرة ثانية إلا إذا عُلّم "إعادة"
-        if (!c.isRetake && !activeCoursesMap[courseKey] && priorCoursesMap[courseKey] && priorCoursesMap[courseKey].grade !== "F") return;
+        if (!isRetakeEff && !activeCoursesMap[courseKey] && priorCoursesMap[courseKey] && priorCoursesMap[courseKey].grade !== "F") return;
 
         // التحقق مما إذا كانت هذه المادة إعادة/تحسين لمادة سابقة مسجلة
-        if (c.isRetake && activeCoursesMap[courseKey]) {
+        if (isRetakeEff && activeCoursesMap[courseKey]) {
           const prev = activeCoursesMap[courseKey];
           // خصم نقاط وساعات المحاولة السابقة
           grandAttemptedHours -= prev.credits;
@@ -518,7 +534,7 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
 
         // إعادة مقرر محاولة سابقة مضمّنة في رصيد (ساعات/معدل) السنوات السابقة
         let skipEarnedForPriorRetake = false;
-        if (c.isRetake && !activeCoursesMap[courseKey] && currentBatchIdxNow > 0) {
+        if (isRetakeEff && !activeCoursesMap[courseKey] && currentBatchIdxNow > 0) {
           const priorRec = priorCoursesMap[courseKey];
           const priorPassed = priorRec && priorRec.grade !== "F" && priorRec.grade !== "W";
           if (priorPassed) {
@@ -539,7 +555,7 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
 
         // تحديد سقف الدرجات عند الإعادة بعد الرسوب وفق المادة (20)
         let countedPts = pts;
-        if (c.isRetake) {
+        if (isRetakeEff) {
           // المادة (20): سقف التقدير حسب عدد مرات الرسوب السابقة: 1 = B+، 2 = C+، 3 فأكثر = D+
           const prevFails = activeCoursesMap[courseKey] ? (activeCoursesMap[courseKey].fails || 0) : 0;
           const capKey = prevFails >= 3 ? "fail_3" : (prevFails === 2 ? "fail_2" : "fail_1");
@@ -2343,3 +2359,4 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       });
     });
+

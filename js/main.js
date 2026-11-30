@@ -644,10 +644,10 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
       });
 
       // 4. تحديث مؤشرات التخرج الإجبارية والاختيارية ومشروع التخرج (سقف 24 س للمواد الاختيارية)
-      const countedCompulsory = Math.min(104, compulsoryEarned);
-      const countedElective = Math.min(24, electiveEarned); // الالتزام بسقف 24 ساعة للمقررات الاختيارية المحددة باللائحة
       const countedProject = Math.min(6, projectEarned);
-      const gradCountedEarned = countedCompulsory + countedElective + countedProject;
+      const countedCompulsory = Math.min(104, compulsoryEarned) + countedProject; // الإجباري 110 شامل مشروع التخرج
+      const countedElective = Math.min(24, electiveEarned); // الالتزام بسقف 24 ساعة للمقررات الاختيارية المحددة باللائحة
+      const gradCountedEarned = countedCompulsory + countedElective;
 
       const totalReq = 134;
       const remainingHours = Math.max(0, totalReq - gradCountedEarned);
@@ -671,9 +671,8 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
           gradRemEl.innerHTML = `<span class="text-emerald-700 font-black">أتممت متطلبات التخرج 🎓</span>`;
         } else {
           const parts = [];
-          if (104 - countedCompulsory > 0) parts.push(`${104 - countedCompulsory} إجباري`);
+          if (110 - countedCompulsory > 0) parts.push(`${110 - countedCompulsory} إجباري`);
           if (24 - countedElective > 0) parts.push(`${24 - countedElective} اختياري`);
-          if (6 - countedProject > 0) parts.push(`${6 - countedProject} مشروع`);
           gradRemEl.innerHTML = `${remainingHours} ساعة <span class="text-[10px] text-slate-500 block font-normal">(${parts.join(' + ')})</span>`;
         }
       }
@@ -691,7 +690,7 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
       const projStatusEl = document.getElementById("gradProjectStatus");
 
       if (compEl) compEl.innerText = countedCompulsory;
-      if (compBar) compBar.style.width = `${Math.min(100, (compulsoryEarned / 104) * 100)}%`;
+      if (compBar) compBar.style.width = `${Math.min(100, (countedCompulsory / 110) * 100)}%`;
 
       if (electEl) electEl.innerText = countedElective;
       if (electBar) electBar.style.width = `${Math.min(100, (electiveEarned / 24) * 100)}%`;

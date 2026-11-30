@@ -1455,14 +1455,12 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
     function pruneUnbackedConfirmedBatches() {
       const raw = getConfirmedPastBatchesRaw();
       const kept = raw.filter(function(x) {
-        if (x && typeof x === "object" && x.explicit) return true;
-        const b = (typeof x === "string") ? x : (x && x.b);
-        return !!b && batchHasRecordedCourses(b);
+        return !!(x && typeof x === "object" && x.explicit && x.b);
       });
       if (kept.length !== raw.length) setConfirmedPastBatches(kept);
       return kept;
     }
-    function checkPastCoursesRequirementV2() { const batch = document.getElementById("displayStudentBatch")?.innerText || "الفرقة الأولى"; if (batch === "الفرقة الأولى") { return; } const batchIdx = ALL_BATCHES.indexOf(batch); const raw = pruneUnbackedConfirmedBatches(); let confirmed = raw.map(function(x){ return (typeof x === "string") ? x : (x && x.b); }).filter(Boolean); for (let i = 0; i < batchIdx; i++) { if (confirmed.indexOf(ALL_BATCHES[i]) === -1 && batchHasRecordedCourses(ALL_BATCHES[i])) { confirmed.push(ALL_BATCHES[i]); } } let allConfirmed = true; for (let i = 0; i < batchIdx; i++) { if (confirmed.indexOf(ALL_BATCHES[i]) === -1) { allConfirmed = false; break; } } if (allConfirmed) { hasConfiguredPastCourses = true; return; } hasConfiguredPastCourses = false; setTimeout(function() { showToast("📋 يرجى تحديد المقررات السابقة التي اجتزتها قبل المتابعة", true); openPastCoursesModal(false); }, 300); }
+    function checkPastCoursesRequirementV2() { const batch = document.getElementById("displayStudentBatch")?.innerText || "الفرقة الأولى"; if (batch === "الفرقة الأولى") { return; } const batchIdx = ALL_BATCHES.indexOf(batch); const raw = pruneUnbackedConfirmedBatches(); let confirmed = raw.map(function(x){ return (typeof x === "string") ? x : (x && x.b); }).filter(Boolean); for (let i = 0; i < batchIdx; i++) { } let allConfirmed = true; for (let i = 0; i < batchIdx; i++) { if (confirmed.indexOf(ALL_BATCHES[i]) === -1) { allConfirmed = false; break; } } if (allConfirmed) { hasConfiguredPastCourses = true; return; } hasConfiguredPastCourses = false; setTimeout(function() { showToast("📋 يرجى تحديد المقررات السابقة التي اجتزتها قبل المتابعة", true); openPastCoursesModal(false); }, 300); }
 
     // بوابة أول دخول موحدة: تحديد المقررات السابقة (إجباري) ثم سؤال الإنذارات الأكاديمية لو لم يُجب عنه من قبل
     function runFirstEntryGate() {
@@ -1686,6 +1684,10 @@ function checkPastCoursesRequirement() {
         });
       });
 
+      // لو الفرقة اتأكدت قبل كده، المقرر اللي مش في السجل يعني الطالب شاله (يظهر غير معلَّم)
+      const confirmedBefore = getConfirmedPastBatches();
+      function wasConfirmedBefore(b) { return confirmedBefore.indexOf(b) !== -1; }
+
       // ===== دالة مساعدة لبناء كارت مادة =====
       function buildCourseCard(c, bName, isChecked, badgeClass, badgeText) {
         const safeCode = c.code.replace(/\s+/g, '_');
@@ -1736,7 +1738,7 @@ function checkPastCoursesRequirement() {
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             ${bCourses.map(c => {
-              const isChecked = existingCoursesMap[c.code] ? existingCoursesMap[c.code] !== 'F' : true;
+              const isChecked = (c.code in existingCoursesMap) ? existingCoursesMap[c.code] !== 'F' : !wasConfirmedBefore(bName);
               return buildCourseCard(c, bName, isChecked, "bg-blue-50 text-blue-700 border border-blue-200", "إجباري");
             }).join('')}
           </div>
@@ -1763,7 +1765,7 @@ function checkPastCoursesRequirement() {
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             ${electiveCourses.map(c => {
-              const isChecked = existingCoursesMap[c.code] ? existingCoursesMap[c.code] !== 'F' : false;
+              const isChecked = (c.code in existingCoursesMap) ? existingCoursesMap[c.code] !== 'F' : false;
               return buildCourseCard(c, priorBatches[priorBatches.length - 1] || "الفرقة الثالثة", isChecked, "bg-amber-50 text-amber-700 border border-amber-200", "اختياري");
             }).join('')}
           </div>

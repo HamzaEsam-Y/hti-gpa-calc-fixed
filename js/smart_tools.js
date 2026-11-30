@@ -251,6 +251,12 @@
       const targetGpa = parseFloat(document.getElementById("t1_TargetGpa").value);
       const resDiv = document.getElementById("t1_result");
       if (!validatePrevInputs(hOld, oldGpa, resDiv)) return;
+      if (!isNaN(targetGpa) && (targetGpa <= 0 || targetGpa > 4)) {
+        resDiv.innerHTML = `<span class="text-rose-600 font-bold">⚠️ المعدل المستهدف يجب أن يكون أكبر من صفر وحتى 4.00.</span>`;
+        resDiv.className = "mt-4 p-4 rounded-xl border border-rose-200 bg-rose-50 text-sm";
+        resDiv.classList.remove("hidden");
+        return;
+      }
 
       if (isNaN(hOld) || isNaN(oldGpa) || isNaN(hNew) || isNaN(targetGpa) || hNew <= 0) {
         resDiv.innerHTML = `<span class="text-rose-600 font-bold">يرجى إدخال جميع الحقول بصورة صحيحة.</span>`;
@@ -315,6 +321,13 @@
 
       if (isNaN(hOld) || isNaN(oldGpa) || hOld <= 0) {
         resDiv.innerHTML = `<span class="text-rose-600 font-bold">يرجى إدخال الساعات السابقة والمعدل الحالي بصورة صحيحة.</span>`;
+        resDiv.className = "mt-4 p-4 rounded-xl border border-rose-200 bg-rose-50 text-sm";
+        resDiv.classList.remove("hidden");
+        return;
+      }
+
+      if (!isNaN(courseHours) && courseHours > hOld) {
+        resDiv.innerHTML = `<span class="text-rose-600 font-bold">⚠️ الساعات السابقة يجب ألا تقل عن ساعات المادة المُعادة.</span>`;
         resDiv.className = "mt-4 p-4 rounded-xl border border-rose-200 bg-rose-50 text-sm";
         resDiv.classList.remove("hidden");
         return;

@@ -152,7 +152,11 @@ window.addEventListener("load", () => {
           <span class="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 shrink-0">${c.credits} س</span>`;
         grid.appendChild(label);
       });
-      container.appendChild(section);
+      const electiveSection = Array.from(container.children).find((child) =>
+        child.querySelector?.("h4")?.textContent?.includes("المقررات الاختيارية التخصصية")
+      );
+      if (electiveSection) container.insertBefore(section, electiveSection);
+      else container.appendChild(section);
       window.updatePastModalCounters();
     } catch (e) { console.error(e); }
     return result;

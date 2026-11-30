@@ -444,6 +444,8 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
           semPoints += (credits * pts);
         });
 
+        window.semRawTotals = window.semRawTotals || {};
+        window.semRawTotals[sem.id] = { hours: semAttemptedHours, points: semPoints };
         const semSgpa = semAttemptedHours > 0 ? (semPoints / semAttemptedHours) : 0.00;
         const semHoursEl = document.getElementById(`semHours-${sem.id}`);
         const semSgpaEl = document.getElementById(`semSgpa-${sem.id}`);
@@ -505,6 +507,7 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
         });
       }
       window.retakeAnchorNotes = [];
+      const semCapAdj = {};
       let priorRetakeAdjHours = 0;
       let priorRetakeAdjPoints = 0;
 
@@ -567,6 +570,12 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
           const prevFails = activeCoursesMap[courseKey] ? (activeCoursesMap[courseKey].fails || 0) : 0;
           const capKey = prevFails >= 3 ? "fail_3" : (prevFails === 2 ? "fail_2" : "fail_1");
           countedPts = Math.min(RETAKE_CAPS[capKey].points, pts);
+          // المعدل الفصلي يطبق نفس السقف (المادة 20) حتى يتطابق مع التراكمي
+          if (countedPts < pts && c.batch === currentViewYear && c.grade !== "W") {
+            const adj = semCapAdj[c.semId] || (semCapAdj[c.semId] = { points: 0, notes: [] });
+            adj.points += (parseFloat(c.credits) || 0) * (pts - countedPts);
+            adj.notes.push(`${courseKey}: ${c.grade} ← ${RETAKE_CAPS[capKey].grade}`);
+          }
         }
 
         // إضافة المحاولة الجديدة
@@ -626,6 +635,28 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
         grandAttemptedHours -= priorRetakeAdjHours;
         grandTotalPoints -= priorRetakeAdjPoints;
       }
+
+      // تطبيق سقف الإعادة على المعدل الفصلي المعروض مع ملاحظة توضيحية
+      SEMESTER_CONFIGS.forEach(sem => {
+        const raw = (window.semRawTotals || {})[sem.id];
+        const sgpaEl = document.getElementById(`semSgpa-${sem.id}`);
+        if (!sgpaEl) return;
+        let noteEl = document.getElementById(`semCapNote-${sem.id}`);
+        const adj = semCapAdj[sem.id];
+        if (raw && raw.hours > 0 && adj) {
+          sgpaEl.innerText = ((raw.points - adj.points) / raw.hours).toFixed(2);
+          if (!noteEl) {
+            noteEl = document.createElement("span");
+            noteEl.id = `semCapNote-${sem.id}`;
+            noteEl.className = "text-[10px] font-bold text-amber-700";
+            sgpaEl.parentElement.appendChild(noteEl);
+          }
+          noteEl.innerText = " (محسوب بسقف الإعادة)";
+          noteEl.title = "المادة 20: تقدير الإعادة بعد الرسوب يُحتسب بحد أقصى (B+ للأولى، C+ للثانية، D+ بعدها). " + adj.notes.join(" | ");
+        } else if (noteEl) {
+          noteEl.remove();
+        }
+      });
 
       const overallCgpa = grandAttemptedHours > 0 ? (grandTotalPoints / grandAttemptedHours) : 0.00;
       

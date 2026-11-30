@@ -59,3 +59,29 @@
     observeDom();
   }
 })();
+
+// When the student picks a different year (2, 3 or 4) in the profile form, always show the
+// completed-courses page. A stale saved "already confirmed" flag used to skip it silently.
+window.addEventListener("load", () => {
+  const original = window.saveProfileData;
+  if (typeof original !== "function" || original.__pastCoursesWrapped) return;
+  const KEY = "hti_past_confirmed_batches";
+  const text = (id) => (document.getElementById(id)?.textContent || "").trim();
+  const wrapped = function () {
+    const before = text("displayStudentBatch");
+    const wanted = (document.getElementById("modalStudentBatch")?.value || "").trim();
+    const firstYear = (typeof ALL_BATCHES !== "undefined" && ALL_BATCHES[0]) || "";
+    let saved = null;
+    let cleared = false;
+    if (wanted && wanted !== before && wanted !== firstYear) {
+      try { saved = localStorage.getItem(KEY); localStorage.removeItem(KEY); cleared = true; } catch (e) {}
+    }
+    const result = original.apply(this, arguments);
+    if (cleared && text("displayStudentBatch") !== wanted && saved !== null) {
+      try { localStorage.setItem(KEY, saved); } catch (e) {}
+    }
+    return result;
+  };
+  wrapped.__pastCoursesWrapped = true;
+  window.saveProfileData = wrapped;
+});

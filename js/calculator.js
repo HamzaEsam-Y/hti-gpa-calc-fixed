@@ -5,6 +5,7 @@
  */
 
 // حساب الحد الأقصى المسموح به للتسجيل بناءً على المعدل التراكمي والفصل وحالة التخرج
+// cgpa والساعات المحاولة هنا هي ما قبل الفصل فقط (بدون درجات الفصل الحالي)
 function getMaxAllowedSemesterCredits(cgpa, semId, totalCompletedHours = 0) {
   // المادة (14) من اللائحة الرسمية
   if (semId === "summer_term") {

@@ -1875,12 +1875,6 @@ function checkPastCoursesRequirement() {
       if (prevHoursInput) {
         prevHoursInput.value = totalEarnedHours;
       }
-      if (prevGpaInput && (!prevGpaInput.value || parseFloat(prevGpaInput.value) === 0)) {
-        setTimeout(() => { showToast("تم حساب ساعاتك السابقة تلقائياً ✅ خطوة أخيرة: ما هو معدلك التراكمي السابق؟ اكتبه في خانة «المعدل التراكمي السابق» 🎓"); const box = document.getElementById("prevRecordContainer"); if (box) box.scrollIntoView({ behavior: "smooth", block: "center" }); prevGpaInput.classList.add("ring-4", "ring-amber-300", "bg-amber-50"); prevGpaInput.focus(); setTimeout(() => prevGpaInput.classList.remove("ring-4", "ring-amber-300", "bg-amber-50"), 10000); }, 600);
-        //const calculatedOldGpa = totalEarnedHours > 0 ? (totalQualityPts / totalEarnedHours) : 3.00;
-        //prevGpaInput.value = calculatedOldGpa.toFixed(2);
-      }
-
       hasConfiguredPastCourses = true;
       const confirmedBatches = getConfirmedPastBatchesRaw();
       const confirmedNames = confirmedBatches.map(function(x){ return (typeof x === "string") ? x : (x && x.b); });
@@ -1896,9 +1890,53 @@ function checkPastCoursesRequirement() {
 
       showToast(`تم حفظ ${checkedBoxes.length} مقررات سابقة مجتازة بنجاح! شجرة المتطلبات وسجلك مفعلان بالكامل 🎉`);
 
-      // بعد إتمام تحديد المقررات: لو سؤال الإنذارات لم يُجب عنه بعد، نسأله الآن
-      if (!priorWarnAnswered) { setTimeout(function() { if (typeof askPriorWarnings === "function") askPriorWarnings(); }, 2500); }
+      // الصفحة الثانية: المعدل التراكمي السابق، ثم سؤال الإنذارات
+      setTimeout(function() { openPrevGpaPage(totalEarnedHours, checkedBoxes.length); }, 400);
     }
+
+    // الصفحة الثانية بعد اختيار المقررات: الساعات المكتسبة السابقة (من المقررات المختارة) + المعدل التراكمي السابق
+    function openPrevGpaPage(earnedHours, coursesCount) {
+      let m = document.getElementById("prev-gpa-page");
+      if (m) m.remove();
+      const prevGpaInput = document.getElementById("prevGpaInput");
+      const cur = prevGpaInput && parseFloat(prevGpaInput.value) > 0 ? prevGpaInput.value : "";
+      m = document.createElement("div");
+      m.id = "prev-gpa-page";
+      m.className = "fixed inset-0 z-[10000] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4";
+      m.setAttribute("dir", "rtl");
+      m.innerHTML = '<div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">'
+        + '<div class="text-xs font-bold text-amber-700">الخطوة 2 من 2</div>'
+        + '<h3 class="text-lg font-black text-slate-800">المعدل التراكمي السابق</h3>'
+        + '<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-sm text-emerald-900 font-bold">'
+        + 'المقررات التي اخترتها: ' + coursesCount + ' مقرر<br>إجمالي الساعات المكتسبة السابقة: ' + earnedHours + ' ساعة (محسوبة تلقائياً)</div>'
+        + '<label class="block text-sm font-bold text-slate-700">ما هو معدلك التراكمي السابق؟ (من 0.00 إلى 4.00)</label>'
+        + '<input id="prevGpaPageInput" type="number" min="0" max="4" step="0.01" inputmode="decimal" placeholder="مثال: 3.15" value="' + cur + '" class="w-full text-base font-bold px-3 py-2 border-2 border-amber-300 rounded-lg">'
+        + '<div id="prevGpaPageErr" class="hidden text-xs font-bold text-rose-600"></div>'
+        + '<button id="prevGpaPageBtn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black py-2.5 rounded-xl">تأكيد ومتابعة</button>'
+        + '</div>';
+      document.body.appendChild(m);
+      const inp = document.getElementById("prevGpaPageInput");
+      const err = document.getElementById("prevGpaPageErr");
+      function submit() {
+        const v = parseFloat(inp.value);
+        if (isNaN(v) || v < 0 || v > 4) {
+          err.innerText = "اكتب معدلاً صحيحاً بين 0.00 و 4.00";
+          err.classList.remove("hidden");
+          return;
+        }
+        if (prevGpaInput) prevGpaInput.value = v.toFixed(2);
+        m.remove();
+        if (typeof handlePrevDataInput === "function") { try { handlePrevDataInput(); } catch (e) {} }
+        recalculateAll();
+        autoSaveAll();
+        showToast("تم حفظ ساعاتك السابقة (" + earnedHours + " ساعة) ومعدلك التراكمي السابق ✅");
+        if (!priorWarnAnswered) { setTimeout(function() { if (typeof askPriorWarnings === "function") askPriorWarnings(); }, 800); }
+      }
+      document.getElementById("prevGpaPageBtn").onclick = submit;
+      inp.addEventListener("keydown", function(e) { if (e.key === "Enter") submit(); });
+      setTimeout(function() { inp.focus(); }, 100);
+    }
+
 
     function renderTranscript() {
       const name = document.getElementById("displayStudentName").innerText || "طالب غير مسجل";

@@ -511,7 +511,22 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
       let priorRetakeAdjHours = 0;
       let priorRetakeAdjPoints = 0;
 
+      // لقطة المعدل التراكمي قبل بداية كل فصل (المادة 14: سقف التسجيل يعتمد على المعدل السابق للفصل فقط)
+      const preTermSnap = {};
+      const snapKeys = [];
+      ALL_BATCHES.forEach(b => SEMESTER_CONFIGS.forEach(s => snapKeys.push(b + "|" + s.id)));
+      let snapIdx = 0;
+      const fillSnapsThrough = (key) => {
+        const target = snapKeys.indexOf(key);
+        while (snapIdx <= target && snapIdx < snapKeys.length) {
+          preTermSnap[snapKeys[snapIdx]] = { pts: grandTotalPoints, att: grandAttemptedHours };
+          snapIdx++;
+        }
+      };
+      let preTermBase = { att: 0, pts: 0 };
+
       coursesChronological.forEach(c => {
+        fillSnapsThrough(c.batch + "|" + c.semId);
         if (c.grade === "W") return;
         if (ALL_BATCHES.indexOf(c.batch) < currentBatchIdxNow) return;
         const courseKey = c.code || c.searchVal;
@@ -605,6 +620,8 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
         };
       });
 
+      fillSnapsThrough(snapKeys[snapKeys.length - 1]);
+
       // دعم الساعات السابقة المدخلة يدوياً
       const studentBatch = document.getElementById("displayStudentBatch")?.innerText || "الفرقة الأولى";
       if (studentBatch !== "الفرقة الأولى") {
@@ -634,7 +651,16 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
         electiveEarned += priorElectHours;
         grandAttemptedHours -= priorRetakeAdjHours;
         grandTotalPoints -= priorRetakeAdjPoints;
+        preTermBase = { att: pHours - priorRetakeAdjHours, pts: pHours * pGpa - priorRetakeAdjPoints };
       }
+
+      // المعدل التراكمي والساعات المحاولة قبل بداية الفصل (بدون درجات الفصل نفسه)
+      const getPreTermStats = (semId) => {
+        const snap = preTermSnap[currentViewYear + "|" + semId] || { pts: 0, att: 0 };
+        const att = snap.att + preTermBase.att;
+        const pts = snap.pts + preTermBase.pts;
+        return { att: att, cgpa: att > 0 ? pts / att : 0 };
+      };
 
       // تطبيق سقف الإعادة على المعدل الفصلي المعروض مع ملاحظة توضيحية
       SEMESTER_CONFIGS.forEach(sem => {
@@ -675,7 +701,7 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
 
       // 3. فحص سقف التسجيل الفصلي وعرض التنبيهات الذكية (Credit Limits Validation)
       SEMESTER_CONFIGS.forEach(sem => {
-        const limitInfo = getMaxAllowedSemesterCredits(overallCgpa, sem.id, grandEarnedHours);
+        const limitInfo = getMaxAllowedSemesterCredits(getPreTermStats(sem.id).cgpa, sem.id, getPreTermStats(sem.id).att);
         const maxAllowed = limitInfo.max;
         const semHoursEl = document.getElementById(`semHours-${sem.id}`);
         const maxLimitEl = document.getElementById(`semMaxLimit-${sem.id}`);
@@ -822,7 +848,7 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
         SEMESTER_CONFIGS.forEach(sem => {
           const semHoursEl = document.getElementById(`semHours-${sem.id}`);
           const currentHours = semHoursEl ? (parseFloat(semHoursEl.innerText) || 0) : 0;
-          const limitInfo = getMaxAllowedSemesterCredits(overallCgpa, sem.id, grandEarnedHours);
+          const limitInfo = getMaxAllowedSemesterCredits(getPreTermStats(sem.id).cgpa, sem.id, getPreTermStats(sem.id).att);
           
           let warnBanner = document.getElementById(`semLimitWarn-${sem.id}`);
           if (currentHours > limitInfo.max) {
@@ -2397,4 +2423,3 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       });
     });
-

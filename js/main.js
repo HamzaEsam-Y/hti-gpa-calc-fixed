@@ -1322,63 +1322,6 @@ if (!foundRecord && laterTermOnly) { return { status: "not_taken", prereqCode, p
       `;
     }
 
-    function calculateTargetGpaTool() {
-      const hOld = parseFloat(document.getElementById("t1_Hold").value);
-      const oldGpa = parseFloat(document.getElementById("t1_OldGpa").value);
-      const hNew = parseFloat(document.getElementById("t1_Hnew").value);
-      const targetGpa = parseFloat(document.getElementById("t1_TargetGpa").value);
-      const resDiv = document.getElementById("t1_result");
-
-      if (isNaN(hOld) || isNaN(oldGpa) || isNaN(hNew) || isNaN(targetGpa) || hNew <= 0) {
-        resDiv.innerHTML = `<span class="text-rose-600 font-bold">يرجى إدخال جميع الحقول بصورة صحيحة.</span>`;
-        resDiv.className = "mt-4 p-4 rounded-xl border border-rose-200 bg-rose-50 text-sm";
-        resDiv.classList.remove("hidden");
-        return;
-      }
-
-      const requiredSgpa = ((targetGpa * (hOld + hNew)) - (oldGpa * hOld)) / hNew;
-      resDiv.classList.remove("hidden");
-
-      if (requiredSgpa > 4.00) {
-        resDiv.className = "mt-4 p-5 rounded-2xl border border-amber-300 bg-amber-50/90 text-amber-950 text-sm leading-relaxed shadow-sm";
-      } else if (requiredSgpa <= 0) {
-        resDiv.className = "mt-4 p-5 rounded-2xl border border-emerald-300 bg-emerald-50 text-emerald-950 text-sm leading-relaxed shadow-sm";
-      } else {
-        resDiv.className = "mt-4 p-5 rounded-2xl border border-emerald-300 bg-emerald-50/70 text-slate-800 text-sm leading-relaxed shadow-sm";
-      }
-
-      resDiv.innerHTML = generateSmartGradeGuidance(requiredSgpa, hNew, "target", hOld, oldGpa, targetGpa);
-      lucide.createIcons();
-    }
-
-    function calculateProbationShieldTool() {
-      const hOld = parseFloat(document.getElementById("t2_Hold").value);
-      const oldGpa = parseFloat(document.getElementById("t2_OldGpa").value);
-      const hNew = parseFloat(document.getElementById("t2_Hnew").value);
-      const resDiv = document.getElementById("t2_result");
-
-      if (isNaN(hOld) || isNaN(oldGpa) || isNaN(hNew) || hNew <= 0) {
-        resDiv.innerHTML = `<span class="text-rose-600 font-bold">يرجى إدخال البيانات بصورة صحيحة.</span>`;
-        resDiv.className = "mt-4 p-4 rounded-xl border border-rose-200 bg-rose-50 text-sm";
-        resDiv.classList.remove("hidden");
-        return;
-      }
-
-      const requiredSgpa = ((2.00 * (hOld + hNew)) - (oldGpa * hOld)) / hNew;
-      resDiv.classList.remove("hidden");
-
-      if (requiredSgpa > 4.00) {
-        resDiv.className = "mt-4 p-5 rounded-2xl border border-rose-300 bg-rose-50/90 text-rose-950 text-sm leading-relaxed shadow-sm";
-      } else if (requiredSgpa <= 0) {
-        resDiv.className = "mt-4 p-5 rounded-2xl border border-emerald-300 bg-emerald-50 text-emerald-950 text-sm leading-relaxed shadow-sm";
-      } else {
-        resDiv.className = "mt-4 p-5 rounded-2xl border border-amber-300 bg-amber-50/70 text-slate-800 text-sm leading-relaxed shadow-sm";
-      }
-
-      resDiv.innerHTML = generateSmartGradeGuidance(requiredSgpa, hNew, "probation", hOld, oldGpa, 2.00);
-      lucide.createIcons();
-    }
-
     let saveTimeout = null;
     function autoSaveAll() {
       saveCurrentTableToState();

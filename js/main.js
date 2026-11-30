@@ -265,6 +265,7 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
       let foundRecord = false;
       let hasPassed = false;
       let allAttemptsFailed = true;
+      let anyWithdrawn = false, anyFailedGrade = false;
 
 let laterTermOnly = false; const curBatchIdx = ALL_BATCHES.indexOf(currentBatch); const curSemIdx = SEMESTER_CONFIGS.findIndex(s => s.id === currentSemId); ALL_BATCHES.forEach((b, bIdx) => {
         let semData = allYearsCourses[b] || {};
@@ -277,6 +278,7 @@ const list = semData[sem.id] || []; const isEarlierTerm = bIdx < curBatchIdx || 
             const code = extractCourseCode(c.searchVal);
             if (code === prereqCode) {
               foundRecord = true;
+              if (c.grade === "W") anyWithdrawn = true; else if (c.grade === "F") anyFailedGrade = true;
               const isPriorBatchRec = ALL_BATCHES.indexOf(b) < ALL_BATCHES.indexOf(document.getElementById("displayStudentBatch")?.innerText || "الفرقة الأولى");
               if (c.grade !== "F" && c.grade !== "W" && (c.grade || isPriorBatchRec)) {
                 hasPassed = true;
@@ -289,6 +291,15 @@ const list = semData[sem.id] || []; const isEarlierTerm = bIdx < curBatchIdx || 
 
       if (hasPassed) {
         return { status: "ok", prereqCode, prereqTitle };
+      }
+
+      if (foundRecord && allAttemptsFailed && anyWithdrawn && !anyFailedGrade) {
+        return {
+          status: "withdrawn",
+          prereqCode,
+          prereqTitle,
+          message: `⚠️ تنبيه المتطلب السابق: انسحبت (W) من المتطلب (${prereqTitle}) ولم تجتزه! تنص اللائحة على ضرورة اجتياز المتطلب أولاً.`
+        };
       }
 
       if (foundRecord && allAttemptsFailed) {
@@ -2440,3 +2451,4 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       });
     });
+

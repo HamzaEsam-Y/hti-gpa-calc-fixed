@@ -897,10 +897,10 @@ if (!foundRecord && laterTermOnly) { return { status: "not_taken", prereqCode, p
           t2Notice.innerHTML = "<span class='text-emerald-700 font-bold'>تم إنجاز التدريب الصيفي الثاني بنجاح ✓</span>";
           t2Box.className = "flex items-start gap-2.5 p-2.5 rounded-xl border border-emerald-300 bg-emerald-50/70 transition cursor-pointer select-none";
         } else if (grandEarnedHours >= 30 && cb1 && cb1.checked) {
-          t2Notice.innerHTML = `<span class='text-emerald-600 font-bold'>أنت مؤهل للتسجيل الآن ✓ (أنجزت ${grandEarnedHours} من 60 س وأنهيت تدريب 1)</span>`;
+          t2Notice.innerHTML = `<span class='text-emerald-600 font-bold'>أنت مؤهل للتسجيل الآن ✓ (أنجزت ${grandEarnedHours} من 30 س وأنهيت تدريب 1)</span>`;
           t2Box.className = "flex items-start gap-2.5 p-2.5 rounded-xl border border-emerald-200 bg-white hover:bg-emerald-50/40 transition cursor-pointer select-none";
         } else {
-          const reason = !cb1?.checked ? "يلزم إتمام التدريب الأول أولاً" : `متبقي ${Math.max(0, 60 - grandEarnedHours)} س`;
+          const reason = !cb1?.checked ? "يلزم إتمام التدريب الأول أولاً" : `متبقي ${Math.max(0, 30 - grandEarnedHours)} س`;
           t2Notice.innerHTML = `<span class='text-slate-500'>غير مؤهل بعد: (${reason})</span>`;
           t2Box.className = "flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100/80 transition cursor-pointer select-none";
         }

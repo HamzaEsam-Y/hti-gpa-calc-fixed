@@ -591,6 +591,23 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
         grandTotalPoints += (pHours * pGpa);
         grandEarnedHours += pHours;
         compulsoryEarned += pHours;
+        // مقررات اختيارية مجتازة في السنوات السابقة: تُحتسب ضمن الاختياري لا الإجباري
+        let priorElectHours = 0;
+        if (currentBatchIdxNow > 0) {
+          ALL_BATCHES.slice(0, currentBatchIdxNow).forEach(b => {
+            SEMESTER_CONFIGS.forEach(s => {
+              (((allYearsCourses[b] || {})[s.id]) || []).forEach(pc => {
+                if (pc.grade === "F" || pc.grade === "W") return;
+                const pcCode = extractCourseCode(pc.searchVal);
+                const pcCat = pcCode ? COURSE_CATALOG.find(cat => cat.code.toUpperCase() === pcCode.toUpperCase()) : null;
+                if (pcCat && pcCat.type === "اختياري") priorElectHours += (parseInt(pc.credits) || pcCat.credits || 0);
+              });
+            });
+          });
+        }
+        priorElectHours = Math.min(priorElectHours, pHours);
+        compulsoryEarned -= priorElectHours;
+        electiveEarned += priorElectHours;
         grandAttemptedHours -= priorRetakeAdjHours;
         grandTotalPoints -= priorRetakeAdjPoints;
       }

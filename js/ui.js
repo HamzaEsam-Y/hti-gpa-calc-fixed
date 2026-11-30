@@ -333,7 +333,7 @@ function getCurrentTableCourses() {
         );
       });
 
-      document.getElementById("totalTreeCount").innerText = COURSE_CATALOG.length;
+      document.getElementById("totalTreeCount").innerText = filtered.length;
 
       if (filtered.length === 0) {
         grid.innerHTML = `<div class="col-span-full p-8 text-center bg-white rounded-2xl border border-slate-200 text-slate-400 text-sm font-bold">لا توجد مادة تطابق بحثك في الشجرة الأكاديمية</div>`;

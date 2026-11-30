@@ -262,13 +262,13 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
       let hasPassed = false;
       let allAttemptsFailed = true;
 
-      ALL_BATCHES.forEach(b => {
+let laterTermOnly = false; const curBatchIdx = ALL_BATCHES.indexOf(currentBatch); const curSemIdx = SEMESTER_CONFIGS.findIndex(s => s.id === currentSemId); ALL_BATCHES.forEach((b, bIdx) => {
         let semData = allYearsCourses[b] || {};
         if (b === currentViewYear && typeof getCurrentTableCourses === "function") {
           semData = getCurrentTableCourses();
         }
-        SEMESTER_CONFIGS.forEach(sem => {
-          const list = semData[sem.id] || [];
+SEMESTER_CONFIGS.forEach((sem, sIdx) => {
+const list = semData[sem.id] || []; const isEarlierTerm = bIdx < curBatchIdx || (bIdx === curBatchIdx && sIdx < curSemIdx); if (!isEarlierTerm) { if (list.some(c => extractCourseCode(c.searchVal) === prereqCode)) laterTermOnly = true; return; }
           list.forEach(c => {
             const code = extractCourseCode(c.searchVal);
             if (code === prereqCode) {
@@ -296,7 +296,7 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
         };
       }
 
-      // في حالة عدم وجود المتطلب بسجل المقررات المسجلة
+if (!foundRecord && laterTermOnly) { return { status: "not_taken", prereqCode, prereqTitle, message: `⚠️ تنبيه المتطلب السابق: المتطلب (${prereqTitle}) مسجل في فصل لاحق وليس قبل هذا المقرر! يجب اجتيازه في فصل سابق.` }; }
       const studentBatch = document.getElementById("displayStudentBatch")?.innerText || "الفرقة الأولى";
       const pHours = parseFloat(document.getElementById("prevHoursInput")?.value) || 0;
 

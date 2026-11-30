@@ -158,6 +158,7 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
         recalculateAll();
         const engineEarned = parseFloat(document.getElementById("totalCreditsDisplay")?.innerText) || 0;
         const engineCgpa = (window.lastCgpaCalc && window.lastCgpaCalc.hours > 0) ? window.lastCgpaCalc.cgpa : prevGpaOld;
+        const engineAttempted = (window.lastCgpaCalc && window.lastCgpaCalc.hours > 0) ? window.lastCgpaCalc.hours : 0;
         const summary = {
           earnedHours: engineEarned,
           cgpa: engineCgpa
@@ -168,7 +169,10 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
         const prevGpaInput = document.getElementById("prevGpaInput");
         if (prevHoursInput && prevGpaInput) {
           prevHoursInput.value = summary.earnedHours > 0 ? summary.earnedHours : "";
-          prevGpaInput.value = summary.earnedHours > 0 ? summary.cgpa.toFixed(2) : "";
+          prevGpaInput.value = summary.earnedHours > 0 ? String(+summary.cgpa.toFixed(4)) : "";
+          // نحفظ الساعات المحاولة (تشمل الراسب غير المعاد) كي لا يسقط وزنه من التراكمي بعد الانتقال
+          window.prevAttemptedHours = engineAttempted;
+          window.prevAttemptedFor = summary.earnedHours;
         }
 
         // إذا كان معدل الطالب أقل من 2.00 عند إنهاء السنة، تفعيل مؤشر الإنذار السابق تلقائياً
@@ -645,8 +649,11 @@ if (!foundRecord && laterTermOnly) { return { status: "not_taken", prereqCode, p
         let pHours = parseFloat(document.getElementById("prevHoursInput")?.value) || 0;
         if (pHours === 0 && currentBatchIdxNow > 0) { ALL_BATCHES.slice(0, currentBatchIdxNow).forEach(b => { SEMESTER_CONFIGS.forEach(s => { (((allYearsCourses[b] || {})[s.id]) || []).forEach(c => { if (c.grade !== "F" && c.grade !== "W") pHours += (parseInt(c.credits) || 0); }); }); }); }
         const pGpa = parseFloat(document.getElementById("prevGpaInput")?.value) || 0;
-        grandAttemptedHours += pHours;
-        grandTotalPoints += (pHours * pGpa);
+        // الساعات المحاولة السابقة: تشمل الراسب غير المعاد عند الانتقال بين السنوات، وتُستخدم فقط ما دامت الساعات المكتسبة المعروضة لم تُعدَّل يدوياً
+        let pAtt = pHours;
+        if (window.prevAttemptedHours > 0 && window.prevAttemptedFor === pHours && window.prevAttemptedHours >= pHours) pAtt = window.prevAttemptedHours;
+        grandAttemptedHours += pAtt;
+        grandTotalPoints += (pAtt * pGpa);
         grandEarnedHours += pHours;
         compulsoryEarned += pHours;
         // مقررات اختيارية مجتازة في السنوات السابقة: تُحتسب ضمن الاختياري لا الإجباري
@@ -668,7 +675,7 @@ if (!foundRecord && laterTermOnly) { return { status: "not_taken", prereqCode, p
         electiveEarned += priorElectHours;
         grandAttemptedHours -= priorRetakeAdjHours;
         grandTotalPoints -= priorRetakeAdjPoints;
-        preTermBase = { att: pHours - priorRetakeAdjHours, pts: pHours * pGpa - priorRetakeAdjPoints };
+        preTermBase = { att: pAtt - priorRetakeAdjHours, pts: pAtt * pGpa - priorRetakeAdjPoints };
       }
 
       // المعدل التراكمي والساعات المحاولة قبل بداية الفصل (بدون درجات الفصل نفسه)
@@ -1389,6 +1396,8 @@ if (!foundRecord && laterTermOnly) { return { status: "not_taken", prereqCode, p
         batch: document.getElementById("displayStudentBatch").innerText,
         currentViewYear: currentViewYear,
         prevHours: document.getElementById("prevHoursInput")?.value || "",
+        prevAttemptedHours: window.prevAttemptedHours || 0,
+        prevAttemptedFor: window.prevAttemptedFor || 0,
         prevGpa: document.getElementById("prevGpaInput")?.value || "",
         hasPriorWarnings: hasPriorWarn,
         priorWarningsCount: priorWarnCount,
@@ -1444,6 +1453,8 @@ if (!foundRecord && laterTermOnly) { return { status: "not_taken", prereqCode, p
         document.getElementById("modalStudentBatch").value = data.batch;
       }
       if (data.prevHours !== undefined) document.getElementById("prevHoursInput").value = data.prevHours;
+      window.prevAttemptedHours = parseFloat(data.prevAttemptedHours) || 0;
+      window.prevAttemptedFor = parseFloat(data.prevAttemptedFor) || 0;
       if (data.prevGpa !== undefined) document.getElementById("prevGpaInput").value = data.prevGpa;
       if (data.hasConfiguredPastCourses !== undefined) hasConfiguredPastCourses = !!data.hasConfiguredPastCourses;
       if (data.pastConfirmedBatches !== undefined && typeof setConfirmedPastBatches === "function") setConfirmedPastBatches(data.pastConfirmedBatches);

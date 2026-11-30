@@ -989,6 +989,8 @@ function getCurrentTableCourses() {
                   return `<span class="text-[10px] text-emerald-800 font-bold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">متطلب: <span dir="ltr">${match.prereq}</span>${pTitle} (مجتاز ✓)</span>`;
                 } else if (pStatus.status === "failed") {
                   return `<span class="text-[10px] text-rose-800 font-black bg-rose-100 px-1.5 py-0.5 rounded border border-rose-300">متطلب: <span dir="ltr">${match.prereq}</span>${pTitle} (راسب F 🚨)</span>`;
+                } else if (pStatus.status === "withdrawn") {
+                  return `<span class="text-[10px] text-amber-800 font-bold bg-amber-50 px-1.5 py-0.5 rounded border border-amber-300">متطلب: <span dir="ltr">${match.prereq}</span>${pTitle} (منسحب W - غير مجتاز ⚠️)</span>`;
                 } else {
                   return `<span class="text-[10px] text-amber-800 font-bold bg-amber-50 px-1.5 py-0.5 rounded border border-amber-300">متطلب: <span dir="ltr">${match.prereq}</span>${pTitle} (غير مستوفى ⚠️)</span>`;
                 }
@@ -1028,6 +1030,8 @@ function getCurrentTableCourses() {
           const prereqCheck = checkCoursePrerequisite(selectedCode, currentViewYear, rowSemId);
           if (prereqCheck.status === "failed") {
             showToast(`🚨 تنبيه رسوب: رسبت بتقدير F في المتطلب السابق (${prereqCheck.prereqTitle}) لهذا المقرر!`, true);
+          } else if (prereqCheck.status === "withdrawn") {
+            showToast(`⚠️ تنبيه: انسحبت (W) من المتطلب السابق (${prereqCheck.prereqTitle}) ولم تجتزه، لذلك لا يمكن تسجيل هذا المقرر قبل اجتيازه.`, true);
           } else if (prereqCheck.status === "same_term") {
             showToast(`⚠️ تنبيه: لا يجوز تسجيل المقرر بالتزامن مع متطلبه السابق في نفس الترم!`, true);
           } else if (prereqCheck.status === "not_taken") {
@@ -1808,3 +1812,4 @@ function exportTranscriptToPDF() {
     window.print();
   }
 }
+

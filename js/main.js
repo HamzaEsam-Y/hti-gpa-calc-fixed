@@ -2281,6 +2281,28 @@ function checkPastCoursesRequirement() {
       return passed;
     }
 
+    function onTreeSearch(v) {
+      if (treeViewMode === "graph") renderVisualPrerequisitesGraph(v || "");
+      else renderCoursesTree(v || "");
+    }
+
+    // المقررات الراسبة (F) التي لم يتم اجتيازها لاحقاً
+    function getStudentFailedCoursesSet(passedSet) {
+      const failed = new Set();
+      ALL_BATCHES.forEach(b => {
+        const semData = (b === currentViewYear) ? getCurrentTableCourses() : (allYearsCourses[b] || {});
+        SEMESTER_CONFIGS.forEach(sem => {
+          (semData[sem.id] || []).forEach(c => {
+            if (c.grade === "F") {
+              const code = extractCourseCode(c.searchVal);
+              if (code && !passedSet.has(code)) failed.add(code);
+            }
+          });
+        });
+      });
+      return failed;
+    }
+
     function renderVisualPrerequisitesGraph(filterQuery = "") {
       const container = document.getElementById("coursesVisualGraphContainer");
       if (!container) return;
@@ -2288,6 +2310,8 @@ function checkPastCoursesRequirement() {
 
       const normFilter = normalizeSearchText(filterQuery);
       const passedSet = getStudentPassedCoursesSet();
+      const failedSet = getStudentFailedCoursesSet(passedSet);
+      let matchedTotal = 0;
 
       // تقسيم المقررات لمستويات أكاديمية (Level 100, 200, 300, 400)
       const levels = [
@@ -2314,6 +2338,7 @@ function checkPastCoursesRequirement() {
           );
         });
 
+        matchedTotal += lvlCourses.length;
         if (lvlCourses.length === 0) return;
 
         const levelSection = document.createElement("div");
@@ -2336,8 +2361,9 @@ function checkPastCoursesRequirement() {
               const isPassed = passedSet.has(c.code.toUpperCase());
               const prereqCode = (c.prereq && c.prereq !== "-" && c.prereq !== "To be determined") ? c.prereq.toUpperCase() : null;
               const isPrereqPassed = !prereqCode || passedSet.has(prereqCode);
-              const isUnlocked = !isPassed && isPrereqPassed;
-              const isLocked = !isPassed && !isPrereqPassed;
+              const isFailed = !isPassed && failedSet.has(c.code.toUpperCase());
+              const isUnlocked = !isPassed && !isFailed && isPrereqPassed;
+              const isLocked = !isPassed && !isFailed && !isPrereqPassed;
 
               let cardBorderClass = "border-slate-200 bg-slate-50/70 opacity-80 hover:opacity-100";
               let statusBadge = '<span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">مغلقة 🔒</span>';
@@ -2345,6 +2371,9 @@ function checkPastCoursesRequirement() {
               if (isPassed) {
                 cardBorderClass = "border-emerald-300 bg-emerald-50/50 shadow-xs hover:border-emerald-500";
                 statusBadge = '<span class="text-[9px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">مجتازة بنجاح ✓</span>';
+              } else if (isFailed) {
+                cardBorderClass = "border-rose-300 bg-rose-50/60 shadow-xs hover:border-rose-500";
+                statusBadge = '<span class="text-[9px] font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300">راسب - يحتاج إعادة ⚠️</span>';
               } else if (isUnlocked) {
                 cardBorderClass = "border-amber-300 bg-amber-50/40 shadow-xs hover:border-amber-500 ring-2 ring-amber-400/20";
                 statusBadge = '<span class="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 animate-pulse">جاهزة للتسجيل 🚀</span>';
@@ -2384,6 +2413,12 @@ function checkPastCoursesRequirement() {
 
         container.appendChild(levelSection);
       });
+
+      const cnt = document.getElementById("totalTreeCount");
+      if (cnt) cnt.innerText = matchedTotal;
+      if (matchedTotal === 0) {
+        container.innerHTML = `<div class="p-8 text-center bg-white rounded-2xl border border-slate-200 text-slate-400 text-sm font-bold">لا توجد مادة تطابق بحثك في الشجرة الأكاديمية</div>`;
+      }
 
       lucide.createIcons();
     }

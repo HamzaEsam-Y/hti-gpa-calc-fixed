@@ -782,6 +782,27 @@ function getCurrentTableCourses() {
 
     // محرك البحث الفوري الشامل والمطور (يدعم كود المادة، الاسم عربي/إنجليزي، والبحث المرن)
     function searchCourseCatalog(rawQuery) {
+      const res = searchCourseCatalogRaw(rawQuery);
+      const q = normalizeSearchText(rawQuery).replace(/\s+/g, "");
+      if (!q) return res;
+      const looksLikeCode = /^[a-z\u0621-\u064A]{1,3}\d{3}$/.test(q);
+      const rank = c => {
+        const code = normalizeSearchText(c.code).replace(/\s+/g, "");
+        const codeAr = normalizeSearchText(c.codeAr || "").replace(/\s+/g, "");
+        if (code === q || codeAr === q) return 0;
+        if (code.startsWith(q) || codeAr.startsWith(q)) return 1;
+        if (code.includes(q) || codeAr.includes(q)) return 2;
+        return 3;
+      };
+      let out = res;
+      if (looksLikeCode) {
+        const exact = res.filter(c => rank(c) < 3);
+        if (exact.length) out = exact;
+      }
+      return out.map((c, i) => ({ c, i, r: rank(c) })).sort((x, y) => x.r - y.r || x.i - y.i).map(x => x.c);
+    }
+
+    function searchCourseCatalogRaw(rawQuery) {
       const normQuery = normalizeSearchText(rawQuery);
       const compactQuery = normQuery.replace(/\s+/g, "");
 

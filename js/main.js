@@ -242,6 +242,13 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
 
       const inSameTerm = currentSemCourses.some(c => extractCourseCode(c.searchVal) === prereqCode);
       if (inSameTerm) {
+        // الخطة الدراسية القياسية تضع هذا المقرر ومتطلبه في نفس الفصل: لا نحذّر على الخطة الطبيعية
+        const stdCourse = (typeof STANDARD_COURSE_SCHEDULE !== "undefined" && STANDARD_COURSE_SCHEDULE[course.code.toUpperCase()]) || null;
+        const stdPrereq = (typeof STANDARD_COURSE_SCHEDULE !== "undefined" && STANDARD_COURSE_SCHEDULE[prereqCode]) || null;
+        if (stdCourse && stdPrereq && stdCourse.batch === stdPrereq.batch && stdCourse.semId === stdPrereq.semId &&
+            stdCourse.batch === currentBatch && stdCourse.semId === currentSemId) {
+          return { status: "ok", prereqCode, prereqTitle, plannedConcurrent: true };
+        }
         return {
           status: "same_term",
           prereqCode,

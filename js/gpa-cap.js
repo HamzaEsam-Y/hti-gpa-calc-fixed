@@ -215,3 +215,11 @@ window.addEventListener("load", () => {
     return origPrevPage.call(this, earnedHours + x.hours, coursesCount + x.count);
   };
 });
+
+
+// Hide the previous quality-points card without changing the value used in calculations.
+window.addEventListener("load", () => {
+  const display = document.getElementById("prevPointsDisplay");
+  const card = display?.parentElement?.parentElement;
+  if (card) card.style.display = "none";
+});

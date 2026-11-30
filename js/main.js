@@ -149,14 +149,12 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
       if (!nextBatch) return;
 
       if (confirm(`هل أنت متأكد من إنهاء مقررات ${current} والانتقال إلى ${nextBatch}؟\n\n✓ سيتم حفظ مقررات ودرجات ${current} في سجلك الأكاديمي الشامل.\n✓ ستفتح فصول ${nextBatch} خالية تماماً لتتمكن من إضافة موادك الجديدة.\n✓ يمكنك استعراض مقررات أي سنة سابقة أو تعديلها في أي وقت.`)) {
-        batchEl.innerText = nextBatch;
-        document.getElementById("modalStudentBatch").value = nextBatch;
-
         // حساب الرصيد التراكمي السابق تلقائياً ووضعه في خانات الساعات السابقة
         // الرصيد الجديد = الرصيد السابق المُدخل + مقررات السنة المنتهية (بدون إعادة عدّ سجلات السنوات الأقدم)
         const prevHoursOld = parseFloat(document.getElementById("prevHoursInput")?.value) || 0;
         const prevGpaOld = parseFloat(document.getElementById("prevGpaInput")?.value) || 0;
         // نستخدم نتيجة محرك الحساب نفسه (يراعي الإعادة والمواد الراسبة) حتى لا يتغير المعدل عند الانتقال
+        // الحساب يتم قبل تغيير الفرقة، لأن المحرك يتجاهل مقررات الفرق السابقة للفرقة الحالية
         recalculateAll();
         const engineEarned = parseFloat(document.getElementById("totalCreditsDisplay")?.innerText) || 0;
         const engineCgpa = (window.lastCgpaCalc && window.lastCgpaCalc.hours > 0) ? window.lastCgpaCalc.cgpa : prevGpaOld;
@@ -164,6 +162,8 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
           earnedHours: engineEarned,
           cgpa: engineCgpa
         };
+        batchEl.innerText = nextBatch;
+        document.getElementById("modalStudentBatch").value = nextBatch;
         const prevHoursInput = document.getElementById("prevHoursInput");
         const prevGpaInput = document.getElementById("prevGpaInput");
         if (prevHoursInput && prevGpaInput) {

@@ -226,5 +226,40 @@ window.addEventListener("load", () => {
   if (card) card.style.display = "none";
 });
 
-// CGPA card: A+ band starts at 3.70 (bylaw), not 3.60.
-(function(){var fx=function(){var L=document.getElementById("cgpaGradeLetter"),T=document.getElementById("cgpaEstimateText"),D=document.getElementById("cumulativeGpaDisplay");if(!L||!T||!D)return;var v=parseFloat(D.textContent);if(!(v>0)||v>=3.7||L.textContent.indexOf("A+")!==0)return;L.textContent="B+ / جيد جداً";T.textContent="معدل جيد جداً ومؤهل لمرتبة الشرف 👏";};window.addEventListener("load",function(){["cgpaGradeLetter","cgpaEstimateText","cumulativeGpaDisplay"].forEach(function(i){var e=document.getElementById(i);if(e)new MutationObserver(fx).observe(e,{childList:true,characterData:true,subtree:true});});fx();});})();
+// CGPA card grade labels follow the HTI CS bylaw grade-point scale.
+// Bylaw letter points: A+ 4.00, A 3.70, A- 3.40, B+ 3.20, B 3.00, B- 2.80, C+ 2.60,
+// C 2.40, C- 2.20, D+ 2.00, D 1.50, D- 1.00, F 0. Each card band starts at its letter's
+// point value: A+ 3.70+, B+ 3.20-3.69, C 2.40-3.19, D+ 2.00-2.39, F < 2.00 (probation).
+(function () {
+  var BANDS = [
+    [3.70, "A+ / ممتاز مرتفع", "أداء أكاديمي استثنائي وممتاز جداً 🌟"],
+    [3.20, "B+ / جيد جداً", "معدل جيد جداً ومؤهل لمرتبة الشرف 👏"],
+    [2.40, "C / جيد", "معدل مستقر في النطاق الجيد 👍"],
+    [2.00, "D+ / مقبول", "فوق الحد الأدنى للتخرج مباشرة ⚠️"],
+    [-1, "F / إنذار أكاديمي", "المعدل تحت 2.00 — في منطقة خطر الإنذار 🚨"]
+  ];
+  var bandFor = function (v) {
+    for (var i = 0; i < BANDS.length; i++) {
+      if (v >= BANDS[i][0]) return BANDS[i];
+    }
+    return BANDS[BANDS.length - 1];
+  };
+  var apply = function () {
+    var L = document.getElementById("cgpaGradeLetter");
+    var T = document.getElementById("cgpaEstimateText");
+    var D = document.getElementById("cumulativeGpaDisplay");
+    if (!L || !T || !D) return;
+    var v = parseFloat(D.textContent);
+    if (!(v > 0)) return; // no courses yet: keep main.js's empty state ("-")
+    var band = bandFor(v);
+    if (L.textContent !== band[1]) L.textContent = band[1];
+    if (T.textContent !== band[2]) T.textContent = band[2];
+  };
+  window.addEventListener("load", function () {
+    ["cgpaGradeLetter", "cgpaEstimateText", "cumulativeGpaDisplay"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) new MutationObserver(apply).observe(el, { childList: true, characterData: true, subtree: true });
+    });
+    apply();
+  });
+})();

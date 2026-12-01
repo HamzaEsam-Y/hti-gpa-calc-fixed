@@ -138,3 +138,6 @@ function checkCoursePrerequisite(courseCode, currentBatch, currentSemId) {
     };
   }
 }
+
+// Alert for a repeated course without the retake tick (js/retake-hint.js)
+(function(){var s=document.createElement("script");s.src="js/retake-hint.js";document.head.appendChild(s);})();

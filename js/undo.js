@@ -487,7 +487,23 @@ document.addEventListener("keydown", (e) => {
 // تفعيل أو إلغاء التدريب الصيفي: يُسجَّل في التاريخ ليسترجعه التراجع.
 // يُغلَّف عند load لأن config.js يعرّف الدالة عند DOMContentLoaded (بعد مستمع document الخاص بالإعداد).
 window.addEventListener("load", () => {
-  _hmWrapAfter("toggleSummerTraining", () => {
-    historyManager.pushState("تغيير حالة التدريب الصيفي");
-  });
+  // لا تُسجَّل خطوة إلا إذا تغيّرت الحالة فعلاً (الطلب المرفوض لا يغيّر شيئاً)
+  const origToggle = window.toggleSummerTraining;
+  if (typeof origToggle === "function" && !origToggle._hmWrapped) {
+    const wrappedToggle = function () {
+      const snap = () => JSON.stringify(typeof summerTrainingState !== "undefined" ? summerTrainingState : null);
+      const before = snap();
+      const result = origToggle.apply(this, arguments);
+      try {
+        if (snap() !== before) {
+          historyManager.pushState("تغيير حالة التدريب الصيفي");
+        }
+      } catch (e) {
+        console.warn("History hook failed for toggleSummerTraining:", e);
+      }
+      return result;
+    };
+    wrappedToggle._hmWrapped = true;
+    window.toggleSummerTraining = wrappedToggle;
+  }
 });

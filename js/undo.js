@@ -279,11 +279,6 @@ function _hmSetupHistoryHooks() {
     historyManager.pushState("حذف مقرر من السجل الأكاديمي");
   });
 
-  // إعادة ضبط جميع البيانات (يمكن التراجع عنها الآن)
-  _hmWrapAfter("resetAllDataFactoryPrompt", () => {
-    historyManager.pushState("إعادة ضبط جميع البيانات");
-  });
-
   // تأكيد المقررات السابقة المجتازة (يغيّر ساعات السجل والسنوات السابقة)
   _hmWrapAfter("savePastCoursesSelection", () => {
     historyManager.pushState("تحديد المقررات السابقة المجتازة");
@@ -322,6 +317,44 @@ function _hmSetupHistoryHooks() {
 }
 
 document.addEventListener("DOMContentLoaded", _hmSetupHistoryHooks);
+
+// إعادة ضبط جميع البيانات: config.js يعيد تعريف الدالة عند window DOMContentLoaded،
+// لذلك نغلّفها هنا في مستمع window مسجّل بعده (undo.js يُحمَّل بعد config.js)
+// حتى يُطبَّق الغلاف على النسخة النهائية. بعد إعادة الضبط الفعلية نمسح السجل
+// بالكامل ونبدأ من الحالة المصفّرة، فلا يمكن الرجوع لحالة نصف مصفّرة.
+window.addEventListener("DOMContentLoaded", () => {
+  const orig = window.resetAllDataFactoryPrompt;
+  if (typeof orig !== "function" || orig._hmWrapped) return;
+  const wrapped = function () {
+    // نحسب موافقات التأكيد: إعادة الضبط تتم فقط لو وافق المستخدم على التأكيدين
+    const realConfirm = window.confirm;
+    let yes = 0;
+    window.confirm = function () {
+      const r = realConfirm.apply(window, arguments);
+      if (r) yes++;
+      return r;
+    };
+    let result;
+    try {
+      result = orig.apply(this, arguments);
+    } finally {
+      window.confirm = realConfirm;
+    }
+    try {
+      if (yes >= 2) {
+        historyManager.undoStack = [];
+        historyManager.redoStack = [];
+        historyManager.pushBaseline("بعد إعادة الضبط", false);
+        historyManager.updateUndoUI();
+      }
+    } catch (e) {
+      console.warn("History reset hook failed:", e);
+    }
+    return result;
+  };
+  wrapped._hmWrapped = true;
+  window.resetAllDataFactoryPrompt = wrapped;
+});
 
 // حالة ابتدائية مؤقتة لمن لا تُحمّل له بيانات محفوظة (حساب جديد تماماً)
 window.addEventListener("load", () => {

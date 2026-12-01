@@ -206,3 +206,64 @@
     border: none !important;
   }
 }
+
+/* ============================================================== */
+/* 6. شجرة المتطلبات على الموبايل (375px): بلا تمرير أفقي للصفحة */
+/* ============================================================== */
+/* عناصر الشبكة والفلكس لا تنضغط افتراضياً (min-width:auto)، فقد يمدّ
+   محتواها الصفحة أوسع من الشاشة. الشجرة تُثبَّت داخل عرض الشاشة دائماً. */
+#tree-section,
+#tree-section > div,
+#coursesVisualGraphContainer,
+#coursesTreeGrid {
+  max-width: 100%;
+  min-width: 0;
+}
+
+#tree-section * {
+  min-width: 0;
+}
+
+/* أسطر المتطلب السابق والأسماء الطويلة تلتف بدل أن تمدد الصفحة */
+#tree-section span,
+#tree-section p,
+#tree-section h4,
+#tree-section h5,
+#tree-section div {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  /* الصفحة نفسها لا تتسع أفقياً أبداً في تبويب الشجرة */
+  #tree-section {
+    overflow-x: clip;
+  }
+
+  /* لو احتاجت الخريطة أو البطاقات تمريراً أفقياً فهو داخل التبويب فقط */
+  #coursesVisualGraphContainer,
+  #coursesTreeGrid {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  #coursesVisualGraphContainer > div,
+  #coursesTreeGrid > div {
+    max-width: 100%;
+  }
+
+  /* بطاقات الشجرة: الأسطر الطويلة داخل الكرت تلتف ولا تدفع الكرت للاتساع */
+  #tree-section .whitespace-nowrap {
+    white-space: normal;
+  }
+
+  #tree-section .flex {
+    flex-wrap: wrap;
+  }
+
+  #tree-section .truncate {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+  }
+}

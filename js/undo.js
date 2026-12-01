@@ -59,6 +59,8 @@ class HistoryManager {
     return {
       name: t("displayStudentName"),
       code: t("displayStudentCode"),
+      year: t("displayAcademicYear"),
+      mYear: val("modalAcademicYear"),
       mName: val("modalStudentName"),
       mCode: val("modalStudentCode"),
       hasConfiguredPastCourses: typeof hasConfiguredPastCourses !== "undefined" ? hasConfiguredPastCourses : false,
@@ -90,6 +92,8 @@ class HistoryManager {
     setText("displayStudentCode", x.code);
     setVal("modalStudentName", x.mName);
     setVal("modalStudentCode", x.mCode);
+    if (x.year !== undefined) setText("displayAcademicYear", x.year);
+    if (x.mYear !== undefined) setVal("modalAcademicYear", x.mYear);
     hasConfiguredPastCourses = !!x.hasConfiguredPastCourses;
     priorWarnAnswered = !!x.priorWarnAnswered;
     if (x.summer) summerTrainingState = JSON.parse(JSON.stringify(x.summer));

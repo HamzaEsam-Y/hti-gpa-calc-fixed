@@ -4,9 +4,15 @@
  * Credit Limits & Summer Training Eligibility.
  */
 
+// تقريب المعدل قبل أي مقارنة بحد (يمنع خطأ الفاصلة العائمة مثل 1.9999999999999998 بدل 2.00)
+function _cgpaRound(v) {
+  return Math.round(v * 1e9) / 1e9;
+}
+
 // حساب الحد الأقصى المسموح به للتسجيل بناءً على المعدل التراكمي والفصل وحالة التخرج
 // cgpa والساعات المحاولة هنا هي ما قبل الفصل فقط (بدون درجات الفصل الحالي)
 function getMaxAllowedSemesterCredits(cgpa, semId, totalCompletedHours = 0) {
+  cgpa = _cgpaRound(cgpa);
   // المادة (14) من اللائحة الرسمية
   if (semId === "summer_term") {
     if (cgpa >= 3.00) return { max: 9, reason: "فصل صيفي (المادة 14): حد أقصى 9 ساعات لمعدل 3.00 فأكثر" };

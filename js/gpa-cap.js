@@ -225,3 +225,6 @@ window.addEventListener("load", () => {
   const card = display?.parentElement?.parentElement;
   if (card) card.style.display = "none";
 });
+
+// CGPA card: A+ band starts at 3.70 (bylaw), not 3.60.
+(function(){var fx=function(){var L=document.getElementById("cgpaGradeLetter"),T=document.getElementById("cgpaEstimateText"),D=document.getElementById("cumulativeGpaDisplay");if(!L||!T||!D)return;var v=parseFloat(D.textContent);if(!(v>0)||v>=3.7||L.textContent.indexOf("A+")!==0)return;L.textContent="B+ / جيد جداً";T.textContent="معدل جيد جداً ومؤهل لمرتبة الشرف 👏";};window.addEventListener("load",function(){["cgpaGradeLetter","cgpaEstimateText","cumulativeGpaDisplay"].forEach(function(i){var e=document.getElementById(i);if(e)new MutationObserver(fx).observe(e,{childList:true,characterData:true,subtree:true});});fx();});})();

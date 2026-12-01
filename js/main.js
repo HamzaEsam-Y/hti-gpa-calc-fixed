@@ -2168,7 +2168,7 @@ function checkPastCoursesRequirement() {
                   </div>
                 </td>
                 <td class="p-2.5 text-center font-bold">${c.credits}</td>
-                <td class="p-2.5 text-center">${gradeBadge}${c.capFrom ? `<div class="mt-1 text-[10px] leading-tight font-bold text-rose-700" title="المادة 20: تقدير الإعادة بعد الرسوب يُحتسب بحد أقصى ${c.capGrade}">الفعلي ${c.capFrom} · بسقف</div>` : ''}</td>
+                <td class="p-2.5 text-center">${gradeBadge}${c.capFrom ? `<div class="mt-1 text-[10px] leading-tight font-bold text-rose-700 whitespace-nowrap" title="المادة 20: تقدير الإعادة بعد الرسوب يُحتسب بحد أقصى ${c.capGrade}">الفعلي ${c.capFrom} · سقف</div>` : ''}</td>
                 <td class="p-2.5 text-center font-mono">${c.grade === "W" ? "-" : pts.toFixed(2)}</td>
                 <td class="p-2.5 text-center font-mono font-bold text-slate-700">${c.grade === "W" ? "-" : coursePtsTotal}</td>
                 <td class="p-2.5 text-center">

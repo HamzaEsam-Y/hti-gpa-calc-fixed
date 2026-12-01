@@ -94,7 +94,7 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
         });
       }
 
-      const cgpa = totalAttempted > 0 ? (totalPts / totalAttempted) : 0.00;
+      const cgpa = totalAttempted > 0 ? _cgpaRound(totalPts / totalAttempted) : 0.00;
       return { attemptedHours: totalAttempted, earnedHours: totalEarned, qualityPoints: totalPts, cgpa: cgpa };
     }
 
@@ -704,7 +704,7 @@ if (!foundRecord && laterTermOnly) { return { status: "not_taken", prereqCode, p
         const snap = preTermSnap[currentViewYear + "|" + semId] || { pts: 0, att: 0 };
         const att = snap.att + preTermBase.att;
         const pts = snap.pts + preTermBase.pts;
-        return { att: att, cgpa: att > 0 ? pts / att : 0 };
+        return { att: att, cgpa: att > 0 ? _cgpaRound(pts / att) : 0 };
       };
 
       // تطبيق سقف الإعادة على المعدل الفصلي المعروض مع ملاحظة توضيحية
@@ -729,7 +729,7 @@ if (!foundRecord && laterTermOnly) { return { status: "not_taken", prereqCode, p
         }
       });
 
-      const overallCgpa = grandAttemptedHours > 0 ? (grandTotalPoints / grandAttemptedHours) : 0.00;
+      const overallCgpa = grandAttemptedHours > 0 ? _cgpaRound(grandTotalPoints / grandAttemptedHours) : 0.00;
       
       const cgpaDisplay = document.getElementById("cumulativeGpaDisplay");
       const creditsDisplay = document.getElementById("totalCreditsDisplay");
@@ -1011,7 +1011,7 @@ if (!foundRecord && laterTermOnly) { return { status: "not_taken", prereqCode, p
               anySemesterCalculated = true;
               runningAttempted += semAttempted;
               runningPoints += semPts;
-              const semEndingCgpa = runningAttempted > 0 ? (runningPoints / runningAttempted) : 0;
+              const semEndingCgpa = runningAttempted > 0 ? _cgpaRound(runningPoints / runningAttempted) : 0;
 
               if (semEndingCgpa < 2.00) {
                 consecutiveWarnings++;
@@ -1128,6 +1128,7 @@ if (!foundRecord && laterTermOnly) { return { status: "not_taken", prereqCode, p
     }
 
     function getBenchmarkGradeInfo(sgpa) {
+      sgpa = _cgpaRound(sgpa);
       if (sgpa > 3.70) return { title: "امتياز مرتفع (A+)", badge: "bg-emerald-100 text-emerald-800 border-emerald-300" };
       if (sgpa > 3.40) return { title: "امتياز (A)", badge: "bg-emerald-100 text-emerald-800 border-emerald-300" };
       if (sgpa > 3.20) return { title: "امتياز منخفض (A-)", badge: "bg-emerald-100 text-emerald-800 border-emerald-300" };

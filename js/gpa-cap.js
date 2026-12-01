@@ -229,11 +229,11 @@ window.addEventListener("load", () => {
 // CGPA card grade labels follow the HTI CS bylaw letter scale.
 // Bylaw letter points: A+ 4.00, A 3.70, A- 3.40, B+ 3.20, B 3.00, B- 2.80, C+ 2.60,
 // C 2.40, C- 2.20, D+ 2.00, D 1.50, D- 1.00, F 0. Each card band starts at its letter's
-// point value. Per Hamza's earlier request the top band A+ starts at 3.70 (so the bylaw's
-// separate A band 3.70-3.99 is merged into A+). Any CGPA under 2.00 keeps the probation wording.
+// point value. The top band A+ is reserved for 4.00; A covers 3.70-3.99. Any CGPA under 2.00 keeps the probation wording.
 (function () {
   var BANDS = [
-    [3.70, "A+ / ممتاز مرتفع", "أداء أكاديمي استثنائي وممتاز جداً 🌟"],
+    [4.00, "A+ / ممتاز مرتفع", "أداء أكاديمي استثنائي وممتاز جداً 🌟"],
+    [3.70, "A / ممتاز", "معدل ممتاز وقريب من القمة 🌟"],
     [3.40, "A- / ممتاز", "معدل ممتاز وقريب من القمة 🌟"],
     [3.20, "B+ / جيد جداً", "معدل جيد جداً ومؤهل لمرتبة الشرف 👏"],
     [3.00, "B / جيد جداً منخفض", "معدل جيد جداً، ومحتاج شوية مجهود للوصول للمرتبة الأعلى 👏"],

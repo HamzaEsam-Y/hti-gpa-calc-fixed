@@ -267,6 +267,7 @@ window.addEventListener("load", () => {
     }
     return r;
   };
+  window._displayCgpa = displayCgpa;
   // Real CGPA from the engine (main.js stores points ÷ hours, rounded only at 9 decimals).
   var realCgpa = function () {
     var calc = window.lastCgpaCalc;
@@ -367,4 +368,32 @@ window.addEventListener("load", () => {
   wrapped.__summerTrainingGuard = true;
   window.recalculateAll = wrapped;
   try { enforce(); } catch (e) { console.error(e); }
+});
+
+// Previous-CGPA field: show at most two decimals. The year-advance step and restored saves
+// can put a long value (e.g. 3.1235) in the field. Round it like the card does
+// (never across a bylaw threshold the real value has not reached) before every recalculation.
+// A field the student is typing in is left alone.
+window.addEventListener("load", () => {
+  const origRecalc = window.recalculateAll;
+  if (typeof origRecalc !== "function" || origRecalc.__prevGpa2dp) return;
+  const tidy = () => {
+    const el = document.getElementById("prevGpaInput");
+    if (!el || document.activeElement === el) return;
+    const raw = String(el.value || "");
+    const dot = raw.indexOf(".");
+    if (dot < 0 || raw.length - dot - 1 <= 2) return;
+    const v = parseFloat(raw);
+    if (!Number.isFinite(v) || v < 0) return;
+    const r = typeof window._displayCgpa === "function"
+      ? window._displayCgpa(v)
+      : Math.round(v * 100) / 100;
+    el.value = r.toFixed(2);
+  };
+  const wrapped = function () {
+    try { tidy(); } catch (e) { console.error(e); }
+    return origRecalc.apply(this, arguments);
+  };
+  wrapped.__prevGpa2dp = true;
+  window.recalculateAll = wrapped;
 });

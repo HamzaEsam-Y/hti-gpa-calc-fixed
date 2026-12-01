@@ -144,3 +144,5 @@ function checkCoursePrerequisite(courseCode, currentBatch, currentSemId) {
 
 // Validated backup restore with undo (js/restore-validate.js)
 (function(){var s=document.createElement("script");s.src="js/restore-validate.js";document.head.appendChild(s);})();
+// Safe custom course names (js/safe-names.js), loaded synchronously before main.js
+document.write('<script src="js/safe-names.js"><\/script>');

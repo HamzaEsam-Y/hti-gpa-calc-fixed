@@ -318,3 +318,9 @@
   }
 }
 
+/* Transcript grade chips: keep B+ / A- in LTR order inside the RTL page */
+.px-2.py-0\.5.rounded.bg-emerald-100.text-emerald-800.font-black {
+direction: ltr;
+unicode-bidi: isolate;
+display: inline-block;
+}

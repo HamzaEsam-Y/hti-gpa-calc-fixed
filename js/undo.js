@@ -2,34 +2,65 @@
  * undo.js - Full History State Manager (Undo / Redo System)
  * Stores snapshots of tables and year states to allow restoring
  * after accidental deletions, clear semester, or grade modifications.
+ *
+ * Model: the undo stack holds the sequence of states AFTER each change
+ * (plus an initial baseline captured when data loads). Undo pops the
+ * current state onto the redo stack and re-applies the previous one, so
+ * Undo/Redo always restore the exact state with no data loss.
  */
 
 class HistoryManager {
-  constructor(maxHistory = 25) {
+  constructor(maxHistory = 30) {
     this.undoStack = [];
     this.redoStack = [];
     this.maxHistory = maxHistory;
     this.isApplyingSnapshot = false;
   }
 
-  // التقاط حالة سريعة وتخزينها
+  // التقاط الحالة الحالية كاملة (جداول كل السنوات + الفرقة + الساعات والمعدل السابق)
+  _capture(description) {
+    // حفظ الجدول المعروض حالياً في ذاكرة السنة أولاً حتى تكون اللقطة محدثة
+    if (typeof saveCurrentTableToState === "function") {
+      saveCurrentTableToState();
+    }
+
+    const snapshot = {
+      description: description,
+      timestamp: Date.now(),
+      currentViewYear: typeof currentViewYear !== "undefined" ? currentViewYear : "الفرقة الأولى",
+      currentBatch: document.getElementById("displayStudentBatch")?.innerText || "الفرقة الأولى",
+      allYearsCourses: JSON.parse(JSON.stringify(allYearsCourses)),
+      prevHours: document.getElementById("prevHoursInput")?.value || "0",
+      prevGpa: document.getElementById("prevGpaInput")?.value || "0",
+      prevAttemptedHours: window.prevAttemptedHours || 0,
+      prevAttemptedFor: window.prevAttemptedFor || 0
+    };
+
+    // بصمة الحالة لمنع تكرار اللقطات المتطابقة
+    snapshot._key = JSON.stringify({
+      y: snapshot.currentViewYear,
+      b: snapshot.currentBatch,
+      c: snapshot.allYearsCourses,
+      h: snapshot.prevHours,
+      g: snapshot.prevGpa,
+      pa: snapshot.prevAttemptedHours
+    });
+    return snapshot;
+  }
+
+  // تخزين حالة بعد حدوث تعديل فعلي
   pushState(description = "تعديل في البيانات") {
     if (this.isApplyingSnapshot) return;
 
     try {
-      // حفظ الجدول الحالي أولاً
-      if (typeof saveCurrentTableToState === "function") {
-        saveCurrentTableToState();
-      }
+      const snapshot = this._capture(description);
+      const top = this.undoStack[this.undoStack.length - 1];
 
-      const snapshot = {
-        description: description,
-        timestamp: Date.now(),
-        currentViewYear: typeof currentViewYear !== "undefined" ? currentViewYear : "الفرقة الأولى",
-        allYearsCourses: JSON.parse(JSON.stringify(allYearsCourses)),
-        prevHours: document.getElementById("prevHoursInput")?.value || "0",
-        prevGpa: document.getElementById("prevGpaInput")?.value || "0"
-      };
+      // تجاهل اللقطة إذا لم يتغير شيء فعلياً (مثلاً إلغاء تأكيد الحذف)
+      if (top && top._key === snapshot._key) {
+        this.updateUndoUI();
+        return;
+      }
 
       this.undoStack.push(snapshot);
       if (this.undoStack.length > this.maxHistory) {
@@ -41,6 +72,31 @@ class HistoryManager {
       this.updateUndoUI();
     } catch (e) {
       console.warn("History push state failed:", e);
+    }
+  }
+
+  // تخزين الحالة الابتدائية (Baseline) عند تحميل البيانات دون مسح الـ Redo
+  pushBaseline(description = "الحالة المحفوظة", provisional = false) {
+    try {
+      const snapshot = this._capture(description);
+      snapshot._provisional = provisional;
+      const top = this.undoStack[this.undoStack.length - 1];
+
+      // استبدال الحالة الابتدائية المؤقتة (الفارغة) بالبيانات المحملة فعلياً
+      if (top && top._provisional && !provisional) {
+        this.undoStack.pop();
+      } else if (top && top._key === snapshot._key) {
+        this.updateUndoUI();
+        return;
+      }
+
+      this.undoStack.push(snapshot);
+      if (this.undoStack.length > this.maxHistory) {
+        this.undoStack.shift();
+      }
+      this.updateUndoUI();
+    } catch (e) {
+      console.warn("History baseline failed:", e);
     }
   }
 
@@ -83,7 +139,7 @@ class HistoryManager {
       this.applySnapshot(nextState);
 
       if (typeof showToast === "function") {
-        showToast(`↪️ تم استعادة: ${nextState.description}`);
+        showToast(`↪️ تمت إعادة: ${nextState.description}`);
       }
     } finally {
       this.isApplyingSnapshot = false;
@@ -98,11 +154,22 @@ class HistoryManager {
     allYearsCourses = JSON.parse(JSON.stringify(snapshot.allYearsCourses));
     currentViewYear = snapshot.currentViewYear;
 
+    const batchEl = document.getElementById("displayStudentBatch");
+    if (batchEl && snapshot.currentBatch) batchEl.innerText = snapshot.currentBatch;
+    const modalBatchEl = document.getElementById("modalStudentBatch");
+    if (modalBatchEl && snapshot.currentBatch) modalBatchEl.value = snapshot.currentBatch;
+
     const hInput = document.getElementById("prevHoursInput");
     const gInput = document.getElementById("prevGpaInput");
     if (hInput) hInput.value = snapshot.prevHours;
     if (gInput) gInput.value = snapshot.prevGpa;
+    window.prevAttemptedHours = snapshot.prevAttemptedHours || 0;
+    window.prevAttemptedFor = snapshot.prevAttemptedFor || 0;
 
+    // تحديث واجهة الفرقة (خانات السجل السابق وزر الانتقال) قبل إعادة رسم الجدول
+    if (typeof handleBatchChange === "function") {
+      handleBatchChange(false);
+    }
     if (typeof loadYearCoursesToTable === "function") {
       loadYearCoursesToTable(currentViewYear);
     }
@@ -139,6 +206,132 @@ class HistoryManager {
 
 // إنشاء نسخة عامة للنظام
 const historyManager = new HistoryManager(30);
+
+// ===================================================================
+// ربط سجل التاريخ بنقاط التعديل الفعلية (إضافة/حذف/تغيير تقدير/تفريغ/انتقال)
+// ===================================================================
+
+// تغليف دالة عامة لتنفيذ إجراء بعد انتهائها مع الحفاظ على قيمة الإرجاع
+function _hmWrapAfter(name, afterFn) {
+  const orig = window[name];
+  if (typeof orig !== "function" || orig._hmWrapped) return;
+  const wrapped = function () {
+    const result = orig.apply(this, arguments);
+    try {
+      afterFn(Array.prototype.slice.call(arguments));
+    } catch (e) {
+      console.warn("History hook failed for " + name + ":", e);
+    }
+    return result;
+  };
+  wrapped._hmWrapped = true;
+  window[name] = wrapped;
+}
+
+function _hmSetupHistoryHooks() {
+  // كتم اللقطات القديمة المضللة داخل إعادة رسم الجدول (كانت تُخزن حالة نصف فارغة
+  // بعنوان "تفريغ الفصل" وتتسبب في فقدان المقررات عند التراجع)
+  const origLoad = window.loadYearCoursesToTable;
+  if (typeof origLoad === "function" && !origLoad._hmWrapped) {
+    const wrappedLoad = function () {
+      const prevFlag = historyManager.isApplyingSnapshot;
+      historyManager.isApplyingSnapshot = true;
+      try {
+        return origLoad.apply(this, arguments);
+      } finally {
+        historyManager.isApplyingSnapshot = prevFlag;
+      }
+    };
+    wrappedLoad._hmWrapped = true;
+    window.loadYearCoursesToTable = wrappedLoad;
+  }
+
+  // إضافة مقرر جديد من زر "إضافة مقرر" فقط (وليس أثناء تحميل الجدول أو الاستعادة)
+  _hmWrapAfter("addCourseRow", (args) => {
+    if (args[1] == null && args[2] !== false) {
+      historyManager.pushState("إضافة مقرر جديد");
+    }
+  });
+
+  // حذف مقرر من الجدول
+  _hmWrapAfter("deleteCourseRow", () => {
+    historyManager.pushState("حذف مقرر");
+  });
+
+  // استعادة مقرر محذوف من زر التراجع السريع في التنبيه
+  _hmWrapAfter("undoLastDelete", () => {
+    historyManager.pushState("استعادة مقرر محذوف");
+  });
+
+  // تفريغ فصل دراسي بالكامل
+  _hmWrapAfter("clearSemesterCourses", (args) => {
+    const semCfg = (typeof SEMESTER_CONFIGS !== "undefined") ? SEMESTER_CONFIGS.find(s => s.id === args[0]) : null;
+    historyManager.pushState("تفريغ " + (semCfg ? semCfg.name : "الفصل الدراسي"));
+  });
+
+  // الانتقال إلى العام الدراسي التالي
+  _hmWrapAfter("progressToNextYear", () => {
+    historyManager.pushState("الانتقال إلى العام الدراسي التالي");
+  });
+
+  // حذف مقرر من نافذة السجل الأكاديمي الشامل
+  _hmWrapAfter("deleteTranscriptCourse", () => {
+    historyManager.pushState("حذف مقرر من السجل الأكاديمي");
+  });
+
+  // إعادة ضبط جميع البيانات (يمكن التراجع عنها الآن)
+  _hmWrapAfter("resetAllDataFactoryPrompt", () => {
+    historyManager.pushState("إعادة ضبط جميع البيانات");
+  });
+
+  // تأكيد المقررات السابقة المجتازة (يغيّر ساعات السجل والسنوات السابقة)
+  _hmWrapAfter("savePastCoursesSelection", () => {
+    historyManager.pushState("تحديد المقررات السابقة المجتازة");
+  });
+
+  // الحالة الابتدائية بعد تحميل بيانات الحساب أو التخزين المحلي
+  _hmWrapAfter("applyLoadedData", () => {
+    historyManager.pushBaseline("البيانات المحفوظة", false);
+  });
+
+  // تعديل الساعات/المعدل التراكمي السابق (بتجميع الكتابة المتتالية)
+  let prevDataTimer = null;
+  _hmWrapAfter("handlePrevDataInput", (args) => {
+    if (args[0] === false) return;
+    clearTimeout(prevDataTimer);
+    prevDataTimer = setTimeout(() => {
+      historyManager.pushState("تعديل الساعات أو المعدل السابق");
+    }, 700);
+  });
+
+  // تغيير التقدير أو الساعات أو حالة الإعادة أو المقرر داخل صفوف الجداول
+  // (مستمع على مستوى المستند يعمل بعد معالجات الصف نفسها فيلتقط الحالة النهائية)
+  document.addEventListener("change", (e) => {
+    const t = e.target;
+    if (!t || !t.id || historyManager.isApplyingSnapshot) return;
+    if (t.id.indexOf("grade_") === 0) {
+      historyManager.pushState("تغيير التقدير");
+    } else if (t.id.indexOf("credits_") === 0) {
+      historyManager.pushState("تغيير عدد الساعات المعتمدة");
+    } else if (t.id.indexOf("retake_") === 0) {
+      historyManager.pushState("تغيير حالة إعادة المقرر");
+    } else if (t.id.indexOf("search_") === 0) {
+      historyManager.pushState("تغيير المقرر");
+    }
+  });
+}
+
+document.addEventListener("DOMContentLoaded", _hmSetupHistoryHooks);
+
+// حالة ابتدائية مؤقتة لمن لا تُحمّل له بيانات محفوظة (حساب جديد تماماً)
+window.addEventListener("load", () => {
+  setTimeout(() => {
+    if (historyManager.undoStack.length === 0) {
+      historyManager.pushBaseline("بداية جلسة العمل", true);
+    }
+    historyManager.updateUndoUI();
+  }, 3000);
+});
 
 // دعم اختصار الكيبورد Ctrl+Z و Ctrl+Y
 document.addEventListener("keydown", (e) => {

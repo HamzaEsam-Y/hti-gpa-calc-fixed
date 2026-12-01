@@ -235,7 +235,8 @@
 
     function validatePrevInputs(hOld, oldGpa, resDiv) {
       let msg = "";
-      if (!isNaN(hOld) && hOld <= 0) msg = "⚠️ الساعات السابقة يجب أن تكون أكبر من صفر.";
+      // الساعات السابقة = 0 تعني طالباً مستجداً بلا سجل سابق: قيمة مقبولة، ويُرفض السالب فقط
+      if (!isNaN(hOld) && hOld < 0) msg = "⚠️ الساعات السابقة لا يمكن أن تكون قيمة سالبة.";
       else if (!isNaN(oldGpa) && (oldGpa < 0 || oldGpa > 4)) msg = "⚠️ المعدل التراكمي السابق يجب أن يكون بين 0 و 4.00.";
       if (!msg) return true;
       resDiv.innerHTML = `<span class="text-rose-600 font-bold">${msg}</span>`;
@@ -258,14 +259,15 @@
         return;
       }
 
-      if (isNaN(hOld) || isNaN(oldGpa) || isNaN(hNew) || isNaN(targetGpa) || hNew <= 0) {
+      if (isNaN(hOld) || isNaN(hNew) || isNaN(targetGpa) || hNew <= 0 || (hOld > 0 && isNaN(oldGpa))) {
         resDiv.innerHTML = `<span class="text-rose-600 font-bold">يرجى إدخال جميع الحقول بصورة صحيحة.</span>`;
         resDiv.className = "mt-4 p-4 rounded-xl border border-rose-200 bg-rose-50 text-sm";
         resDiv.classList.remove("hidden");
         return;
       }
 
-      const requiredSgpa = ((targetGpa * (hOld + hNew)) - (oldGpa * hOld)) / hNew;
+      const prevGpa = hOld === 0 ? 0 : oldGpa; // مستجد بلا سجل سابق: لا توجد نقاط سابقة
+      const requiredSgpa = ((targetGpa * (hOld + hNew)) - (prevGpa * hOld)) / hNew;
       resDiv.classList.remove("hidden");
 
       if (requiredSgpa > 4.00) {
@@ -276,7 +278,7 @@
         resDiv.className = "mt-4 p-5 rounded-2xl border border-emerald-300 bg-emerald-50/70 text-slate-800 text-sm leading-relaxed shadow-sm";
       }
 
-      resDiv.innerHTML = generateSmartGradeGuidance(requiredSgpa, hNew, "target", hOld, oldGpa, targetGpa);
+      resDiv.innerHTML = generateSmartGradeGuidance(requiredSgpa, hNew, "target", hOld, prevGpa, targetGpa);
       lucide.createIcons();
     }
 
@@ -287,14 +289,15 @@
       const resDiv = document.getElementById("t2_result");
       if (!validatePrevInputs(hOld, oldGpa, resDiv)) return;
 
-      if (isNaN(hOld) || isNaN(oldGpa) || isNaN(hNew) || hNew <= 0) {
+      if (isNaN(hOld) || isNaN(hNew) || hNew <= 0 || (hOld > 0 && isNaN(oldGpa))) {
         resDiv.innerHTML = `<span class="text-rose-600 font-bold">يرجى إدخال البيانات بصورة صحيحة.</span>`;
         resDiv.className = "mt-4 p-4 rounded-xl border border-rose-200 bg-rose-50 text-sm";
         resDiv.classList.remove("hidden");
         return;
       }
 
-      const requiredSgpa = ((2.00 * (hOld + hNew)) - (oldGpa * hOld)) / hNew;
+      const prevGpa = hOld === 0 ? 0 : oldGpa; // مستجد بلا سجل سابق: لا توجد نقاط سابقة
+      const requiredSgpa = ((2.00 * (hOld + hNew)) - (prevGpa * hOld)) / hNew;
       resDiv.classList.remove("hidden");
 
       if (requiredSgpa > 4.00) {
@@ -305,7 +308,7 @@
         resDiv.className = "mt-4 p-5 rounded-2xl border border-amber-300 bg-amber-50/70 text-slate-800 text-sm leading-relaxed shadow-sm";
       }
 
-      resDiv.innerHTML = generateSmartGradeGuidance(requiredSgpa, hNew, "probation", hOld, oldGpa, 2.00);
+      resDiv.innerHTML = generateSmartGradeGuidance(requiredSgpa, hNew, "probation", hOld, prevGpa, 2.00);
       lucide.createIcons();
     }
 
@@ -493,3 +496,21 @@
     }
 
     /* saveTimeout in main.js */
+
+    // تصحيح تسمية خيار "إعادة 3 فأكثر" في محاكي الإعادة: اللائحة (المادة 20) تنص على سقف D+ وليس D
+    // (تصحيح نصي وقت التشغيل، لأن القائمة معرّفة داخل index.html)
+    (function fixRetakeCapLabel() {
+      const applyLabelFix = () => {
+        const sel = document.getElementById("t3_Reason");
+        if (!sel) return;
+        const opt = sel.querySelector('option[value="fail_3"]');
+        if (opt && opt.textContent.indexOf("D+") === -1) {
+          opt.textContent = "رسوب (إعادة 3 فأكثر - حد أقصى D+)";
+        }
+      };
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", applyLabelFix, { once: true });
+      } else {
+        applyLabelFix();
+      }
+    })();

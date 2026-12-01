@@ -132,6 +132,12 @@ window.addEventListener("DOMContentLoaded", () => {
     if (mName) mName.value = "";
     if (mCode) mCode.value = "";
 
+    // مسح العام الجامعي أيضاً ليعود الملف إلى حالة الطالب الجديد تماماً
+    const yDisp = document.getElementById("displayAcademicYear");
+    if (yDisp) yDisp.innerText = "";
+    const mYear = document.getElementById("modalAcademicYear");
+    if (mYear) mYear.value = "";
+
     const pHours = document.getElementById("prevHoursInput");
     const pGpa = document.getElementById("prevGpaInput");
     if (pHours) pHours.value = "";

@@ -84,3 +84,110 @@ let allYearsCourses = {
   "الفرقة الثالثة": { term_1: [], term_2: [], summer_term: [] },
   "الفرقة الرابعة": { term_1: [], term_2: [], summer_term: [] }
 };
+
+// ==============================================================
+// تصحيحات تُطبَّق بعد تحميل كل السكربتات (إعادة تعريف دوال واجهة)
+// ==============================================================
+window.addEventListener("DOMContentLoaded", () => {
+
+  // 1) إعادة ضبط المصنع: تتضمن الآن مسح الاسم والرقم الأكاديمي المحفوظين، مع حفظ الحالة المصفّرة
+  window.resetAllDataFactoryPrompt = function () {
+    const confirm1 = confirm("⚠️ تحذير: إعادة ضبط المصنع للسجل الأكاديمي\n\nهل أنت متأكد من رغبتك في حذف وإعادة ضبط جميع البيانات والمقررات المسجلة عبر كافة الفرق والفصول الدراسية؟");
+    if (!confirm1) return;
+
+    const confirm2 = confirm("تأكيد نهائي: سيتم تفريغ كافة البيانات والبدء من الصفر تماماً (بما فيها الاسم والرقم الأكاديمي المحفوظان). هل تريد المتابعة بالتأكيد؟");
+    if (!confirm2) return;
+
+    // 1. مسح البيانات المحفوظة محلياً
+    localStorage.removeItem("hti_gpa_state_v2");
+
+    hasConfiguredPastCourses = false;
+    priorWarnAnswered = false;
+
+    // 2. تصفير الذاكرة الداخلية
+    allYearsCourses = {
+      "الفرقة الأولى": { term_1: [], term_2: [], summer_term: [] },
+      "الفرقة الثانية": { term_1: [], term_2: [], summer_term: [] },
+      "الفرقة الثالثة": { term_1: [], term_2: [], summer_term: [] },
+      "الفرقة الرابعة": { term_1: [], term_2: [], summer_term: [] }
+    };
+    summerTrainingState = { train1: false, train2: false };
+    deletedCourseHistory = [];
+    currentViewYear = "الفرقة الأولى";
+
+    // 3. إعادة تعيين الحقول وعناصر التحكم
+    document.getElementById("displayStudentBatch").innerText = "الفرقة الأولى";
+    document.getElementById("modalStudentBatch").value = "الفرقة الأولى";
+
+    // مسح بيانات هوية الطالب المحفوظة (الاسم + الرقم الأكاديمي)
+    document.getElementById("displayStudentName").innerText = "";
+    document.getElementById("displayStudentCode").innerText = "";
+    const mName = document.getElementById("modalStudentName");
+    const mCode = document.getElementById("modalStudentCode");
+    if (mName) mName.value = "";
+    if (mCode) mCode.value = "";
+
+    const pHours = document.getElementById("prevHoursInput");
+    const pGpa = document.getElementById("prevGpaInput");
+    if (pHours) pHours.value = "";
+    if (pGpa) pGpa.value = "";
+    window.prevAttemptedHours = 0;
+    window.prevAttemptedFor = 0;
+
+    const radioNo = document.getElementById("priorWarnRadioNo");
+    const radioYes = document.getElementById("priorWarnRadioYes");
+    if (radioNo) radioNo.checked = true;
+    if (radioYes) radioYes.checked = false;
+    const modalRadioNo = document.getElementById("modalPriorWarnNo");
+    const modalRadioYes = document.getElementById("modalPriorWarnYes");
+    if (modalRadioNo) modalRadioNo.checked = true;
+    if (modalRadioYes) modalRadioYes.checked = false;
+    const warnWrap = document.getElementById("priorWarnSelectWrapper");
+    if (warnWrap) warnWrap.classList.add("hidden");
+    const modalWarnWrap = document.getElementById("modalPriorWarnCountWrapper");
+    if (modalWarnWrap) modalWarnWrap.classList.add("hidden");
+
+    const cb1 = document.getElementById("checkSummerTrain1");
+    const cb2 = document.getElementById("checkSummerTrain2");
+    if (cb1) cb1.checked = false;
+    if (cb2) cb2.checked = false;
+
+    // 4. تحديث الواجهة وبناء الفصل الأول للمستجدين
+    handleBatchChange(false);
+    loadYearCoursesToTable("الفرقة الأولى");
+
+    if (document.getElementById("profile-modal") && !document.getElementById("profile-modal").classList.contains("hidden")) {
+      closeProfileModal();
+    }
+
+    // 5. حفظ الحالة المصفّرة (محلياً وسحابياً) حتى لا تُسترجع البيانات القديمة عند إعادة تسجيل الدخول
+    autoSaveAll();
+
+    showToast("تمت إعادة ضبط السجل والمصنع بنجاح! 🔄");
+  };
+
+  // 2) التدريب الصيفي: منع التفعيل عند عدم الأهلية مع توضيح السبب (المادة 22)
+  window.toggleSummerTraining = function (trainNum, isChecked) {
+    const totalEarned = parseInt(document.getElementById("gradEarnedHours")?.innerText) || 0;
+    const box = document.getElementById(`checkSummerTrain${trainNum}`);
+    if (isChecked && totalEarned < 30) {
+      if (box) box.checked = false;
+      summerTrainingState[`train${trainNum}`] = false;
+      showToast(`⚠️ لا يمكن تسجيل التدريب الصيفي ${trainNum}: تشترط اللائحة (المادة 22) إنهاء 30 ساعة معتمدة أولاً، وأنت أنجزت ${totalEarned} ساعة فقط.`, true);
+      recalculateAll();
+      autoSaveAll();
+      return;
+    }
+    if (trainNum === 2 && isChecked && !summerTrainingState.train1) {
+      if (box) box.checked = false;
+      summerTrainingState.train2 = false;
+      showToast("⚠️ لا يمكن تسجيل التدريب الصيفي الثاني قبل إتمام التدريب الصيفي الأول (المادة 22).", true);
+      recalculateAll();
+      autoSaveAll();
+      return;
+    }
+    summerTrainingState[`train${trainNum}`] = isChecked;
+    recalculateAll();
+    autoSaveAll();
+  };
+});

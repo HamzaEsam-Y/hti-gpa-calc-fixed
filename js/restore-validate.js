@@ -39,6 +39,41 @@
     return "";
   }
 
+  // Same cleaning as safe-names.js: no tags, no double quotes in any restored string
+  const cleanStr = (s) => s.replace(/</g, "\u2039").replace(/>/g, "\u203A").replace(/"/g, "\u201D");
+  const cleanDeep = (v) => {
+    if (typeof v === "string") return cleanStr(v);
+    if (Array.isArray(v)) return v.map(cleanDeep);
+    if (isObj(v)) {
+      const o = {};
+      Object.keys(v).forEach((k) => { if (k !== "__proto__") o[cleanStr(k)] = cleanDeep(v[k]); });
+      return o;
+    }
+    return v;
+  };
+
+  // addCourseRow (ui.js) puts searchVal into innerHTML: escape it so it is always inert text
+  const escHtml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  const installRowGuard = () => {
+    if (window.__rowGuardInstalled || typeof window.addCourseRow !== "function") return;
+    window.__rowGuardInstalled = true;
+    const orig = window.addCourseRow;
+    const guarded = function (semId, courseData, triggerSave) {
+      let cd = courseData;
+      if (cd && typeof cd === "object") {
+        cd = Object.assign({}, cd);
+        if (cd.searchVal !== undefined && cd.searchVal !== null) cd.searchVal = escHtml(cd.searchVal);
+        if (typeof cd.grade !== "string" && cd.grade !== undefined) cd.grade = "A";
+      }
+      const args = Array.prototype.slice.call(arguments);
+      args[1] = cd;
+      return orig.apply(this, args);
+    };
+    Object.keys(orig).forEach((k) => { guarded[k] = orig[k]; });
+    window.addCourseRow = guarded;
+  };
+
   const validatedRestore = function (event) {
     const file = event.target.files[0];
     event.target.value = "";
@@ -54,6 +89,7 @@
         return bad();
       }
       if (checkBackup(data)) return bad();
+      data = cleanDeep(data);
       const hm = window.historyManager || (typeof historyManager !== "undefined" ? historyManager : null);
       try {
         let pre = null;
@@ -92,7 +128,7 @@
   };
   // ui.js declares its own handleRestoreBackup and may run after this file, so (re)install ours
   // at several moments; the input's onchange calls the global by name at click time.
-  const install = () => { window.handleRestoreBackup = validatedRestore; };
+  const install = () => { window.handleRestoreBackup = validatedRestore; installRowGuard(); };
   install();
   document.addEventListener("DOMContentLoaded", install);
   window.addEventListener("load", install);

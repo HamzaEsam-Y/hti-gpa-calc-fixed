@@ -6,34 +6,6 @@
   const isNumStr = (v) => typeof v === "string" || (typeof v === "number" && isFinite(v));
   const isBool = (v) => typeof v === "boolean";
 
-  // returns "" when valid, otherwise a short reason
-  function checkBackup(d) {
-    if (!isObj(d)) return "not-object";
-    if (!isObj(d.allYearsCourses)) return "allYearsCourses";
-    for (const b of ALL_BATCHES) {
-      const y = d.allYearsCourses[b];
-      if (!isObj(y)) return "batch:" + b;
-      for (const t of ["term_1", "term_2", "summer_term"]) {
-        if (y[t] === undefined && t === "summer_term") continue;
-        if (!Array.isArray(y[t])) return "term:" + b + ":" + t;
-        for (const c of y[t]) {
-          if (!isObj(c)) return "course";
-          if (c.searchVal !== undefined && !isStr(c.searchVal)) return "course.searchVal";
-          if (c.grade !== undefined && c.grade !== null && !isStr(c.grade)) return "course.grade";
-          if (c.credits !== undefined && c.credits !== null && !isNumStr(c.credits)) return "course.credits";
-        }
-      }
-    }
-    for (const k of ["name", "code", "year"]) if (d[k] !== undefined && !isStr(d[k])) return k;
-    if (d.batch !== undefined && !ALL_BATCHES.includes(d.batch)) return "batch";
-    if (d.currentViewYear !== undefined && !ALL_BATCHES.includes(d.currentViewYear)) return "currentViewYear";
-// and push undo steps so a restore can be reverted. Replaces handleRestoreBackup (ui.js).
-(() => {
-  const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-  const isStr = (v) => typeof v === "string";
-  const isNumStr = (v) => typeof v === "string" || (typeof v === "number" && isFinite(v));
-  const isBool = (v) => typeof v === "boolean";
-
   // حدود النسخة الاحتياطية: الفصل الواحد لا يزيد عن 20 مقرراً والسجل كله عن 200،
   // فتُرفض الملفات الضخمة قبل أي رندر بدل أن تُجمّد الصفحة.
   const MAX_ROWS_PER_TERM = 20;

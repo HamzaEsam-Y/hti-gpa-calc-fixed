@@ -226,16 +226,24 @@ window.addEventListener("load", () => {
   if (card) card.style.display = "none";
 });
 
-// CGPA card grade labels follow the HTI CS bylaw grade-point scale.
+// CGPA card grade labels follow the HTI CS bylaw letter scale.
 // Bylaw letter points: A+ 4.00, A 3.70, A- 3.40, B+ 3.20, B 3.00, B- 2.80, C+ 2.60,
 // C 2.40, C- 2.20, D+ 2.00, D 1.50, D- 1.00, F 0. Each card band starts at its letter's
-// point value: A+ 3.70+, B+ 3.20-3.69, C 2.40-3.19, D+ 2.00-2.39, F < 2.00 (probation).
+// point value. Per Hamza's earlier request the top band A+ starts at 3.70 (so the bylaw's
+// separate A band 3.70-3.99 is merged into A+). Any CGPA under 2.00 keeps the probation wording.
 (function () {
   var BANDS = [
     [3.70, "A+ / ممتاز مرتفع", "أداء أكاديمي استثنائي وممتاز جداً 🌟"],
+    [3.40, "A- / ممتاز", "معدل ممتاز وقريب من القمة 🌟"],
     [3.20, "B+ / جيد جداً", "معدل جيد جداً ومؤهل لمرتبة الشرف 👏"],
+    [3.00, "B / جيد جداً منخفض", "معدل جيد جداً، ومحتاج شوية مجهود للوصول للمرتبة الأعلى 👏"],
+    [2.80, "B- / جيد مرتفع", "معدل جيد مرتفع 👍"],
+    [2.60, "C+ / جيد +", "معدل جيد ومستقر 👍"],
     [2.40, "C / جيد", "معدل مستقر في النطاق الجيد 👍"],
+    [2.20, "C- / جيد منخفض", "معدل في نهاية النطاق الجيد، حاول ترفعه 💪"],
     [2.00, "D+ / مقبول", "فوق الحد الأدنى للتخرج مباشرة ⚠️"],
+    [1.50, "D / مقبول منخفض / إنذار أكاديمي", "المعدل تحت 2.00 — في منطقة خطر الإنذار 🚨"],
+    [1.00, "D- / ضعيف / إنذار أكاديمي", "المعدل تحت 2.00 — في منطقة خطر الإنذار 🚨"],
     [-1, "F / إنذار أكاديمي", "المعدل تحت 2.00 — في منطقة خطر الإنذار 🚨"]
   ];
   var bandFor = function (v) {

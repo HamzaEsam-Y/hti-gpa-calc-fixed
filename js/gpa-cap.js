@@ -271,3 +271,48 @@ window.addEventListener("load", () => {
     apply();
   });
 })();
+
+// التدريب الصيفي: الأهلية تُراجع بعد كل إعادة حساب، وليس عند التعليم فقط (المادة 22).
+// لو نزلت الساعات المكتسبة تحت 30 تُزال علامات التدريب تلقائياً، وإزالة الأولى تُزيل الثانية معها.
+// يعمل مؤجلاً بعد انتهاء سلسلة الحسابات حتى لا يتأثر بالحالات الوسيطة أثناء الاستعادة أو التراجع.
+window.addEventListener("load", () => {
+  const origRecalc = window.recalculateAll;
+  if (typeof origRecalc !== "function" || origRecalc.__summerTrainingGuard) return;
+  let scheduled = false;
+  const enforce = () => {
+    scheduled = false;
+    const earnedEl = document.getElementById("gradEarnedHours");
+    if (!earnedEl) return;
+    const earned = parseInt(earnedEl.innerText) || 0;
+    const cb1 = document.getElementById("checkSummerTrain1");
+    const cb2 = document.getElementById("checkSummerTrain2");
+    const t1 = !!(cb1 && cb1.checked);
+    const t2 = !!(cb2 && cb2.checked);
+    const keep1 = t1 && earned >= 30;
+    const keep2 = t2 && keep1;
+    if (keep1 === t1 && keep2 === t2) return;
+    if (cb1) cb1.checked = keep1;
+    if (cb2) cb2.checked = keep2;
+    try {
+      if (typeof summerTrainingState !== "undefined" && summerTrainingState) {
+        summerTrainingState.train1 = keep1;
+        summerTrainingState.train2 = keep2;
+      }
+    } catch (e) { console.error(e); }
+    origRecalc.call(window);
+    if (typeof autoSaveAll === "function") autoSaveAll();
+  };
+  const wrapped = function () {
+    const result = origRecalc.apply(this, arguments);
+    if (!scheduled) {
+      scheduled = true;
+      setTimeout(() => {
+        try { enforce(); } catch (e) { console.error(e); }
+      }, 0);
+    }
+    return result;
+  };
+  wrapped.__summerTrainingGuard = true;
+  window.recalculateAll = wrapped;
+  try { enforce(); } catch (e) { console.error(e); }
+});

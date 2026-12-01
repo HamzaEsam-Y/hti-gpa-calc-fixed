@@ -37,11 +37,27 @@ class HistoryManager {
       extra: this._captureExtra()
     };
 
-    // بصمة الحالة لمنع تكرار اللقطات المتطابقة
+    // بصمة الحالة لمنع تكرار اللقطات المتطابقة.
+    // تُختصر المقررات إلى الحقول المؤثرة فقط (الظاهرة للطالب أو الداخلة في
+    // الحساب) حتى لا تُسجَّل خطوة فارغة عند تغيّر حقل داخلي غير مرئي، مثل
+    // تأكيد تقدير مقرر فارغ لم يُختَر بعد (لا يغيّر شيئاً على الشاشة).
+    const keyCourses = {};
+    Object.keys(snapshot.allYearsCourses).forEach((y) => {
+      keyCourses[y] = {};
+      Object.keys(snapshot.allYearsCourses[y]).forEach((s) => {
+        keyCourses[y][s] = (snapshot.allYearsCourses[y][s] || []).map((c) => [
+          c.searchVal || "",
+          c.credits,
+          c.grade,
+          !!c.isRetake,
+          c.searchVal ? !!c.gradeConfirmed : null
+        ]);
+      });
+    });
     snapshot._key = JSON.stringify({
       y: snapshot.currentViewYear,
       b: snapshot.currentBatch,
-      c: snapshot.allYearsCourses,
+      c: keyCourses,
       h: snapshot.prevHours,
       g: snapshot.prevGpa,
       pa: snapshot.prevAttemptedHours,
@@ -159,6 +175,29 @@ class HistoryManager {
       this.updateUndoUI();
     } catch (e) {
       console.warn("History baseline failed:", e);
+    }
+  }
+
+  // تحديث اللقطة الأخيرة لتطابق الحالة الفعلية بعد تصحيح آلي (مثل الإزالة
+  // التلقائية لعلامات التدريب الصيفي عند نزول الساعات تحت 30): يُدمج التصحيح
+  // في نفس الخطوة التي سببته بدلاً من ترك قمة السجل بلقطة لا تطابق الواقع،
+  // فيسترجع التراجع الحالة السابقة كاملة (المقرر والعلامات معاً) بخطوة واحدة.
+  amendTopSnapshot() {
+    if (this.isApplyingSnapshot || this.undoStack.length === 0) return;
+    try {
+      const idx = this.undoStack.length - 1;
+      const top = this.undoStack[idx];
+      const snap = this._capture(top.description);
+      if (snap._key === top._key) {
+        this.updateUndoUI();
+        return;
+      }
+      snap._full = top._full;
+      snap._provisional = top._provisional;
+      this.undoStack[idx] = snap;
+      this.updateUndoUI();
+    } catch (e) {
+      console.warn("History amend failed:", e);
     }
   }
 

@@ -2,6 +2,16 @@
  * main.js - Application Lifecycle, Storage & Core Flow Controller
  */
 
+// عرض معدل بمنزلتين: نفس قاعدة الكارت (window._gpaDisplay في gpa-cap.js):
+// الرقم المعروض لا يعبر حداً لائحياً لم يصل إليه المعدل الحقيقي (1.995 يُعرض 1.99 لا 2.00).
+// الحساب نفسه لا يتغير، والتقريب العادي هو الاحتياط لو لم تُحمّل gpa-cap.js.
+function _displayGpa2(v) {
+  if (typeof window._gpaDisplay === "function") {
+    try { return window._gpaDisplay(v); } catch (e) { }
+  }
+  return Math.round(v * 100) / 100;
+}
+
 
 
     try {
@@ -205,8 +215,10 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
     function extractCourseCode(text) {
       if (!text) return "";
       const trimmed = text.trim();
-      // مطابقة الأكواد الإنجليزية مثل CS 101 أو BS 101
-      const m = trimmed.match(/([A-Z]{1,3}\s*\d{2,3})/i);
+      // مطابقة الأكواد الإنجليزية مثل CS 101 أو BS 101 أو SMART 101:
+      // الكود لا يُقتطع من وسط كلمة. أول كلمة لاتينية كاملة يتبعها رقم هي الكود،
+      // فـ"Smart 101" تصبح "SMART 101" بدل "ART 101".
+      const m = trimmed.match(/\b([A-Za-z]+\s*\d{2,4})\b/);
       if (m) return m[1].replace(/\s+/g, " ").toUpperCase();
 
       // البحث في الكتالوج بالمطابقة مع الكود العربي أو اسم المادة
@@ -484,7 +496,7 @@ if (!foundRecord && laterTermOnly) { return { status: "not_taken", prereqCode, p
         const semBadgeEl = document.getElementById(`semBadge-${sem.id}`);
 
         if (semHoursEl) semHoursEl.innerText = semAttemptedHours;
-        if (semSgpaEl) semSgpaEl.innerText = semSgpa.toFixed(2);
+        if (semSgpaEl) semSgpaEl.innerText = _displayGpa2(semSgpa).toFixed(2);
         if (semBadgeEl) semBadgeEl.innerText = `${semCourseCount} مواد`;
       });
 
@@ -613,13 +625,14 @@ if (!foundRecord && laterTermOnly) { return { status: "not_taken", prereqCode, p
         // تحديد سقف الدرجات عند الإعادة بعد الرسوب وفق المادة (20)
         let countedPts = pts;
         // المادة (20-ب): إعادة مقرر ناجح لغرض التحسين تُحتسب بدرجتها كما هي دون سقف؛ السقف (20-أ) فقط بعد الرسوب
-        let retakeAfterFail = true;
+        // ولا سقف إطلاقاً إن لم تكن هناك محاولة سابقة راسبة (علامة "إعادة" على محاولة أولى = محاولة عادية).
+        let retakeAfterFail = false;
         if (isRetakeEff) {
           const prevAtt = activeCoursesMap[courseKey];
           if (prevAtt) retakeAfterFail = prevAtt.grade === "F";
           else {
             const pr = priorCoursesMap[courseKey];
-            if (pr && pr.grade !== "F" && pr.grade !== "W") retakeAfterFail = false;
+            retakeAfterFail = !!(pr && pr.grade === "F");
           }
         }
         if (isRetakeEff && retakeAfterFail) {
@@ -715,7 +728,7 @@ if (!foundRecord && laterTermOnly) { return { status: "not_taken", prereqCode, p
         let noteEl = document.getElementById(`semCapNote-${sem.id}`);
         const adj = semCapAdj[sem.id];
         if (raw && raw.hours > 0 && adj) {
-          sgpaEl.innerText = ((raw.points - adj.points) / raw.hours).toFixed(2);
+          sgpaEl.innerText = _displayGpa2((raw.points - adj.points) / raw.hours).toFixed(2);
           if (!noteEl) {
             noteEl = document.createElement("span");
             noteEl.id = `semCapNote-${sem.id}`;
@@ -764,7 +777,7 @@ if (!foundRecord && laterTermOnly) { return { status: "not_taken", prereqCode, p
             warnBanner.classList.remove("hidden");
             warnBanner.innerHTML = `
               <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600 shrink-0"></i>
-              <span>تنبيه اللائحة (المادة 14): تجاوزت سقف التسجيل المسموح لمعدلك (${maxAllowed} ساعة)؛ ساعتك المسجلة حالياً ${currentHours} ساعة.</span>
+              <span>تنبيه اللائحة (المادة 14): تجاوزت سقف التسجيل المسموح لمعدلك (${maxAllowed} ساعة)؛ ساعتك المسجلة حالياً ${currentHours} ساعة. ${limitInfo.reason}</span>
             `;
           }
         } else {
@@ -880,52 +893,22 @@ if (!foundRecord && laterTermOnly) { return { status: "not_taken", prereqCode, p
         if (grandAttemptedHours === 0) {
           cgpaLetterEl.innerText = "-";
           cgpaTextEl.innerText = "لم يتم تسجيل مقررات بعد";
-        } else if (overallCgpa >= 3.60) {
-          cgpaLetterEl.innerText = "A+ / ممتاز مرتفع";
-          cgpaTextEl.innerText = "أداء أكاديمي استثنائي وممتاز جداً 🌟";
-        } else if (overallCgpa >= 3.00) {
-          cgpaLetterEl.innerText = "B+ / جيد جداً";
-          cgpaTextEl.innerText = "معدل جيد جداً ومؤهل لمرتبة الشرف 👏";
-        } else if (overallCgpa >= 2.40) {
-          cgpaLetterEl.innerText = "C / جيد";
-          cgpaTextEl.innerText = "معدل مستقر في النطاق الجيد 👍";
-        } else if (overallCgpa >= 2.00) {
-          cgpaLetterEl.innerText = "D+ / مقبول";
-          cgpaTextEl.innerText = "فوق الحد الأدنى للتخرج مباشرة ⚠️";
+        } else if (typeof window._cgpaBandFor === "function") {
+          // اسم التقدير من نفس مصدر الشريط (GRADE_FULL_NAMES) وبعد تطبيق قاعدة العرض
+          const band = window._cgpaBandFor(_displayGpa2(overallCgpa));
+          cgpaLetterEl.innerText = band.label;
+          cgpaTextEl.innerText = band.text;
         } else {
-          cgpaLetterEl.innerText = "F / إنذار أكاديمي";
-          cgpaTextEl.innerText = "المعدل تحت 2.00 — في منطقة خطر الإنذار 🚨";
+          cgpaLetterEl.innerText = "-";
+          cgpaTextEl.innerText = "";
         }
       }
 
       
-      // 4.5. فحص قيود الساعات المعتمدة وأهلية التدريب الصيفي بذكاء
-      if (typeof getMaxAllowedSemesterCredits === "function") {
-        SEMESTER_CONFIGS.forEach(sem => {
-          const semHoursEl = document.getElementById(`semHours-${sem.id}`);
-          const currentHours = semHoursEl ? (parseFloat(semHoursEl.innerText) || 0) : 0;
-          const limitInfo = getMaxAllowedSemesterCredits(getPreTermStats(sem.id).cgpa, sem.id, getPreTermStats(sem.id).att);
-          
-          let warnBanner = document.getElementById(`semLimitWarn-${sem.id}`);
-          if (currentHours > limitInfo.max) {
-            if (!warnBanner) {
-              const tbody = document.getElementById(`coursesTableBody-${sem.id}`);
-              if (tbody && tbody.parentElement) {
-                warnBanner = document.createElement("div");
-                warnBanner.id = `semLimitWarn-${sem.id}`;
-                warnBanner.className = "credits-warning-banner mb-3";
-                tbody.parentElement.parentElement.insertBefore(warnBanner, tbody.parentElement);
-              }
-            }
-            if (warnBanner) {
-              warnBanner.innerHTML = `<i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i><span>تنبيه لائحي: الساعات المسجلة (${currentHours} س) تجاوزت الحد المسموح به (${limitInfo.max} س). ${limitInfo.reason}</span>`;
-              warnBanner.classList.remove("hidden");
-            }
-          } else if (warnBanner) {
-            warnBanner.classList.add("hidden");
-          }
-        });
-      }
+      // 4.5. تذكير أهلية التدريب الصيفي: تنبيه تجاوز الساعات يظهر مرة واحدة فقط من الكتلة (3)
+      // أعلاه (semLimitWarning)، وهذه الكتلة كانت تضيف تنبيهاً ثانياً مكرراً لنفس التجاوز
+      // (semLimitWarn)؛ أزيلت نهائياً مع أي بقايا قديمة في الصفحة.
+      document.querySelectorAll('[id^="semLimitWarn-"]').forEach(el => el.remove());
 
       // تحديث حالة أهلية التدريب الصيفي
       t1Notice = document.getElementById("summerTrain1Notice");
@@ -2064,8 +2047,9 @@ function checkPastCoursesRequirement() {
             const isRetakeEff = !!c.isRetake || (!!prevAtt && prevAtt.grade === "F");
             let countedPts = pts;
             let capGrade = null;
-            // (20-ب): إعادة مقرر مجتاز للتحسين تُحتسب بدرجتها دون سقف، والسقف (20-أ) بعد الرسوب فقط
-            if (isRetakeEff && (!prevAtt || prevAtt.grade === "F")) {
+            // (20-ب): إعادة مقرر مجتاز للتحسين تُحتسب بدرجتها دون سقف، والسقف (20-أ) بعد الرسوب فقط.
+            // ولا سقف إن لم توجد محاولة سابقة راسبة (علامة "إعادة" على محاولة أولى = محاولة عادية).
+            if (isRetakeEff && prevAtt && prevAtt.grade === "F") {
               const cap = retakeCapForFails(prevAtt ? (prevAtt.fails || 0) : 0);
               countedPts = Math.min(cap.points, pts);
               if (countedPts < pts) capGrade = cap.grade;
@@ -2201,10 +2185,11 @@ function checkPastCoursesRequirement() {
                 <div class="text-[11px] font-bold flex items-center gap-2 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
                   <span>الساعات: <strong>${semHours}</strong></span>
                   <span class="text-slate-300">|</span>
-                  <span>المعدل الفصلي (SGPA): <strong class="text-emerald-700 font-black">${semSgpa.toFixed(2)}</strong></span>
+                  <span>المعدل الفصلي (SGPA): <strong class="text-emerald-700 font-black">${_displayGpa2(semSgpa).toFixed(2)}</strong></span>
                 </div>
               </div>
 
+              <p class="transcript-scroll-hint">← اسحب الجدول أفقياً لعرض باقي الأعمدة</p>
               <div class="overflow-x-auto rounded-xl border border-slate-200/70">
                 <table class="w-full text-xs text-right border-collapse">
                   <thead>
@@ -2241,7 +2226,7 @@ function checkPastCoursesRequirement() {
             <div class="flex items-center gap-3 text-xs bg-white px-3 py-1.5 rounded-xl border border-emerald-200 shadow-sm">
               <span>الساعات المجتازة: <strong class="text-slate-900 font-extrabold">${yearEarned} ساعة</strong></span>
               <span class="text-slate-300">|</span>
-              <span>المعدل السنوي: <strong class="text-emerald-700 font-black text-sm">${yearGpa.toFixed(2)}</strong></span>
+              <span>المعدل السنوي: <strong class="text-emerald-700 font-black text-sm">${_displayGpa2(yearGpa).toFixed(2)}</strong></span>
             </div>
           </div>
           <div>${semestersHtml}</div>
@@ -2282,7 +2267,24 @@ function checkPastCoursesRequirement() {
 
     function showToast(msg, isError = false) {
       const toast = document.getElementById("toastNotification");
-      document.getElementById("toastMessage").innerText = msg;
+      const msgEl = document.getElementById("toastMessage");
+      if (!toast || !msgEl) return;
+      msgEl.innerText = msg;
+      // أسلوب الخطأ يختلف عن النجاح: إطار وأيقونة حمراء بدل علامة النجاح الخضراء
+      const box = toast.firstElementChild;
+      const iconWrap = document.getElementById("toastIcon");
+      if (box) {
+        box.className = isError
+          ? "bg-slate-900 border border-rose-500 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3"
+          : "bg-slate-900 border border-emerald-500 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3";
+      }
+      if (iconWrap) {
+        iconWrap.className = isError ? "text-rose-400" : "text-emerald-400";
+        iconWrap.innerHTML = isError
+          ? '<i data-lucide="alert-triangle" class="w-5 h-5"></i>'
+          : '<i data-lucide="check-circle" class="w-5 h-5"></i>';
+        if (typeof lucide !== "undefined" && lucide.createIcons) lucide.createIcons();
+      }
       toast.style.zIndex = "300";
       toast.classList.remove("translate-y-24", "opacity-0");
       setTimeout(() => toast.classList.add("translate-y-24", "opacity-0"), 3000);

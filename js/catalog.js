@@ -152,6 +152,8 @@ function stripArabicPrefix(word) {
 
 function extractCourseCode(text) {
   if (!text) return "";
-  const match = text.match(/\b([A-Z]{1,3}\s*\d{3})\b/i);
+  // الكود كلمة لاتينية كاملة يتبعها رقم (CS 101، SMART 101). لا يُقتطع من وسط كلمة،
+  // فـ"Smart 101" تصبح "SMART 101" وليست "ART 101" التي تصطدم بمادة Art 101.
+  const match = text.match(/\b([A-Za-z]+\s*\d{2,4})\b/);
   return match ? match[1].replace(/\s+/g, " ").toUpperCase() : "";
 }

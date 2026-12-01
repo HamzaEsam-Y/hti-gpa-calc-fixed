@@ -230,6 +230,15 @@ window.addEventListener("load", () => {
 // Bylaw letter points: A+ 4.00, A 3.70, A- 3.40, B+ 3.20, B 3.00, B- 2.80, C+ 2.60,
 // C 2.40, C- 2.20, D+ 2.00, D 1.50, D- 1.00, F 0. Each card band starts at its letter's
 // point value. The top band A+ is reserved for 4.00; A covers 3.70-3.99. Any CGPA under 2.00 keeps the probation wording.
+//
+// The number shown on the card never crosses a threshold that the real CGPA has not
+// reached. Every bylaw rule sits on a two-decimal point (2.00 the warning and graduation
+// line, 3.00 and 1.00 the credit caps, 3.70 the A band), but the real CGPA is points ÷
+// hours: 1.9954 is under 2.00 while plain rounding prints "2.00" and reads as passing,
+// and 3.695 would print "3.70" under a band that starts at 3.70. Rounding stays as usual
+// except when it would jump over a threshold the real value has not reached; then the
+// card shows the value just below it (1.9954 -> 1.99, 3.695 -> 3.69). Warnings, credit
+// caps and bands keep comparing the real CGPA, so no threshold itself moves.
 (function () {
   var BANDS = [
     [4.00, "A+ / ممتاز مرتفع", "أداء أكاديمي استثنائي وممتاز جداً 🌟"],
@@ -246,6 +255,24 @@ window.addEventListener("load", () => {
     [1.00, "D- / ضعيف / إنذار أكاديمي", "المعدل تحت 2.00 — في منطقة خطر الإنذار 🚨"],
     [-1, "F / إنذار أكاديمي", "المعدل تحت 2.00 — في منطقة خطر الإنذار 🚨"]
   ];
+  // Every two-decimal threshold the site compares a CGPA against: bylaw Arts. 14 and 21
+  // (1.00, 2.00, 3.00) and the letter bands above (1.50 through 4.00). The 3.60 step left
+  // in main.js's old label code is superseded by these bands, so it is not one.
+  var THRESHOLDS = [1.00, 1.50, 2.00, 2.20, 2.40, 2.60, 2.80, 3.00, 3.20, 3.40, 3.70, 4.00];
+  var displayCgpa = function (v) {
+    var r = Math.round(v * 100) / 100;
+    for (var i = 0; i < THRESHOLDS.length; i++) {
+      var t = THRESHOLDS[i];
+      if (v < t && r >= t) r = Math.round((t - 0.01) * 100) / 100;
+    }
+    return r;
+  };
+  // Real CGPA from the engine (main.js stores points ÷ hours, rounded only at 9 decimals).
+  var realCgpa = function () {
+    var calc = window.lastCgpaCalc;
+    if (!calc || typeof calc.cgpa !== "number" || !isFinite(calc.cgpa) || !(calc.hours > 0)) return null;
+    return calc.cgpa;
+  };
   var bandFor = function (v) {
     for (var i = 0; i < BANDS.length; i++) {
       if (v >= BANDS[i][0]) return BANDS[i];
@@ -257,17 +284,35 @@ window.addEventListener("load", () => {
     var T = document.getElementById("cgpaEstimateText");
     var D = document.getElementById("cumulativeGpaDisplay");
     if (!L || !T || !D) return;
+    var truth = realCgpa();
+    if (truth !== null) {
+      var shown = displayCgpa(truth).toFixed(2);
+      if (D.textContent.trim() !== shown) D.textContent = shown;
+    }
     var v = parseFloat(D.textContent);
     if (!(v > 0)) return; // no courses yet: keep main.js's empty state ("-")
     var band = bandFor(v);
     if (L.textContent !== band[1]) L.textContent = band[1];
     if (T.textContent !== band[2]) T.textContent = band[2];
   };
+  // The "كيف حُسب هذا المعدل؟" box repeats the CGPA as points ÷ hours; keep that number
+  // equal to the card so the two lines on screen never disagree.
+  var syncExplanation = function () {
+    var box = document.getElementById("calcExplanationText");
+    var D = document.getElementById("cumulativeGpaDisplay");
+    if (!box || !D) return;
+    var strong = box.querySelector("strong");
+    if (!strong) return;
+    var shown = D.textContent.trim();
+    if (shown && strong.textContent.trim() !== shown) strong.textContent = shown;
+  };
   window.addEventListener("load", function () {
     ["cgpaGradeLetter", "cgpaEstimateText", "cumulativeGpaDisplay"].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) new MutationObserver(apply).observe(el, { childList: true, characterData: true, subtree: true });
     });
+    var explain = document.getElementById("calcExplanationText");
+    if (explain) new MutationObserver(syncExplanation).observe(explain, { childList: true, characterData: true, subtree: true });
     apply();
   });
 })();

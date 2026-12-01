@@ -149,3 +149,9 @@ document.write('<script src="js/safe-names.js"><\/script>');
 
 // Cleaner transcript PDF export (js/pdf-export.js)
 (function(){var s=document.createElement("script");s.src="js/pdf-export.js";document.head.appendChild(s);})();
+
+// Arabic count agreement for hours: "9 ساعة" -> "9 ساعات" (js/arabic-hours.js)
+(function(){var s=document.createElement("script");s.src="js/arabic-hours.js";document.head.appendChild(s);})();
+
+// Catalog credits locked in the best/worst tool (js/bestworst-credits.js)
+(function(){var s=document.createElement("script");s.src="js/bestworst-credits.js";document.head.appendChild(s);})();

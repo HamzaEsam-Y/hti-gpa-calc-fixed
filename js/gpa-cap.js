@@ -275,6 +275,7 @@ window.addEventListener("load", () => {
   // in main.js's old label code is superseded by these bands, so it is not one.
   var THRESHOLDS = [1.00, 1.50, 2.00, 2.20, 2.40, 2.60, 2.80, 3.00, 3.20, 3.40, 3.70, 4.00];
   var displayCgpa = function (v) {
+    v = Math.round(v * 1e9) / 1e9;
     var r = Math.round(v * 100) / 100;
     for (var i = 0; i < THRESHOLDS.length; i++) {
       var t = THRESHOLDS[i];

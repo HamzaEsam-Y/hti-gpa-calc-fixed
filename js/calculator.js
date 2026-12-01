@@ -146,3 +146,6 @@ function checkCoursePrerequisite(courseCode, currentBatch, currentSemId) {
 (function(){var s=document.createElement("script");s.src="js/restore-validate.js";document.head.appendChild(s);})();
 // Safe custom course names (js/safe-names.js), loaded synchronously before main.js
 document.write('<script src="js/safe-names.js"><\/script>');
+
+// Cleaner transcript PDF export (js/pdf-export.js)
+(function(){var s=document.createElement("script");s.src="js/pdf-export.js";document.head.appendChild(s);})();

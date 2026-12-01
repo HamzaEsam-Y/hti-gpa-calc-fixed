@@ -60,6 +60,11 @@ const GRADE_FULL_NAMES = {
   "F": "راسب (F)"
 };
 
+// مادة (20): اختيار سقف الإعادة حسب عدد مرات الرسوب السابقة — نقطة واحدة للحاسبة والسجل معاً
+function retakeCapForFails(prevFails) {
+  return RETAKE_CAPS[prevFails >= 3 ? "fail_3" : (prevFails === 2 ? "fail_2" : "fail_1")];
+}
+
 const ALL_BATCHES = ["الفرقة الأولى", "الفرقة الثانية", "الفرقة الثالثة", "الفرقة الرابعة"];
 
 const SEMESTER_CONFIGS = [

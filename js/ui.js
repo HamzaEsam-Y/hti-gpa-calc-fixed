@@ -1591,6 +1591,43 @@ function openTranscriptModal() {
 
       let hasAnyCoursesAcrossYears = false;
 
+      // محرك سقف الإعادة للسجل (المادة 20): نفس منطق الحاسبة حتى تتطابق نقاط السجل ومعدلاته الفصلية والسنوية معها
+      const transcriptCapMap = {};
+      const transcriptAttempts = {};
+      ALL_BATCHES.forEach(capBatch => {
+        const capYearData = (capBatch === currentViewYear) ? getCurrentTableCourses() : (allYearsCourses[capBatch] || {});
+        SEMESTER_CONFIGS.forEach(sem => {
+          (capYearData[sem.id] || []).forEach((c, cIdx) => {
+            if (!c.searchVal || !c.searchVal.trim()) return;
+            if (c.grade === "W") return;
+            const courseKey = extractCourseCode(c.searchVal) || c.searchVal;
+            const pts = GRADE_POINTS[c.grade] !== undefined ? GRADE_POINTS[c.grade] : 0;
+            // كشف الإعادة كما في الحاسبة: علامة "إعادة" أو تكرار المقرر بعد محاولة راسبة
+            let isRetakeEff = !!c.isRetake;
+            if (!isRetakeEff && transcriptAttempts[courseKey] && transcriptAttempts[courseKey].grade === "F") isRetakeEff = true;
+            let countedPts = pts;
+            let capGrade = null;
+            if (isRetakeEff) {
+              const prevAtt = transcriptAttempts[courseKey];
+              // المادة (20-ب): إعادة مقرر مجتاز لغرض التحسين تُحتسب بدرجتها كما هي دون سقف
+              const retakeAfterFail = prevAtt ? prevAtt.grade === "F" : true;
+              if (retakeAfterFail) {
+                const prevFails = prevAtt ? (prevAtt.fails || 0) : 0;
+                const capKey = prevFails >= 3 ? "fail_3" : (prevFails === 2 ? "fail_2" : "fail_1");
+                countedPts = Math.min(RETAKE_CAPS[capKey].points, pts);
+                if (countedPts < pts) capGrade = RETAKE_CAPS[capKey].grade;
+              }
+            }
+            transcriptCapMap[capBatch + "|" + sem.id + "|" + cIdx] = { countedPts: countedPts, capGrade: capGrade };
+            const prevEntry = transcriptAttempts[courseKey];
+            transcriptAttempts[courseKey] = {
+              fails: (prevEntry ? (prevEntry.fails || 0) : 0) + (c.grade === "F" ? 1 : 0),
+              grade: c.grade
+            };
+          });
+        });
+      });
+
       ALL_BATCHES.forEach((batchName, bIndex) => {
         const yearData = (batchName === currentViewYear) ? getCurrentTableCourses() : (allYearsCourses[batchName] || {});
         
@@ -1602,9 +1639,10 @@ function openTranscriptModal() {
         SEMESTER_CONFIGS.forEach(sem => {
           const list = yearData[sem.id] || [];
           yearTotalCourses += list.length;
-          list.forEach(c => {
+          list.forEach((c, cIdx) => {
             if (c.grade === "W") return;
-            const pts = GRADE_POINTS[c.grade] !== undefined ? GRADE_POINTS[c.grade] : 0;
+            const capInfo = transcriptCapMap[batchName + "|" + sem.id + "|" + cIdx];
+            const pts = capInfo ? capInfo.countedPts : (GRADE_POINTS[c.grade] !== undefined ? GRADE_POINTS[c.grade] : 0);
             yearAttempted += c.credits;
             yearPoints += (c.credits * pts);
             if (c.grade !== "F") yearEarned += c.credits;
@@ -1641,9 +1679,12 @@ function openTranscriptModal() {
           let semEarned = 0;
           let semPts = 0;
 
+          const semCapNotes = [];
           const rowsHtml = list.map((c, cIdx) => {
-            const pts = GRADE_POINTS[c.grade] !== undefined ? GRADE_POINTS[c.grade] : 0;
+            const capInfo = transcriptCapMap[batchName + "|" + sem.id + "|" + cIdx];
+            const pts = capInfo ? capInfo.countedPts : (GRADE_POINTS[c.grade] !== undefined ? GRADE_POINTS[c.grade] : 0);
             const coursePtsTotal = (c.credits * pts).toFixed(2);
+            if (capInfo && capInfo.capGrade) semCapNotes.push(`${extractCourseCode(c.searchVal) || c.searchVal}: ${c.grade} ← ${capInfo.capGrade}`);
             if (c.grade !== "W") {
               semHours += c.credits;
               semPts += (c.credits * pts);
@@ -1664,6 +1705,7 @@ function openTranscriptModal() {
                   <div class="flex items-center gap-2">
                     <span>${c.searchVal || "مقرر بدون اسم"}</span>
                     ${c.isRetake ? '<span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-900 border border-amber-300">إعادة/تحسين</span>' : ''}
+                    ${capInfo && capInfo.capGrade ? `<span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-rose-100 text-rose-900 border border-rose-300" title="المادة 20: تقدير الإعادة بعد الرسوب يُحتسب بحد أقصى ${capInfo.capGrade}">محتسب بسقف ${capInfo.capGrade}</span>` : ''}
                   </div>
                 </td>
                 <td class="p-2.5 text-center font-bold">${c.credits}</td>
@@ -1696,6 +1738,7 @@ function openTranscriptModal() {
                   <span>الساعات: <strong>${semHours}</strong></span>
                   <span class="text-slate-300">|</span>
                   <span>المعدل الفصلي (SGPA): <strong class="text-emerald-700 font-black">${semSgpa.toFixed(2)}</strong></span>
+                  ${semCapNotes.length ? `<span class="text-slate-300">|</span><span class="text-[10px] font-bold text-amber-700" title="المادة 20: تقدير الإعادة بعد الرسوب يُحتسب بحد أقصى (B+ للأولى، C+ للثانية، D+ بعدها). ${semCapNotes.join(' | ')}">(محسوب بسقف الإعادة)</span>` : ''}
                 </div>
               </div>
 
@@ -1812,4 +1855,5 @@ function exportTranscriptToPDF() {
     window.print();
   }
 }
+
 

@@ -39,7 +39,7 @@
     return "";
   }
 
-  window.handleRestoreBackup = function (event) {
+  const validatedRestore = function (event) {
     const file = event.target.files[0];
     event.target.value = "";
     if (!file) return;
@@ -90,4 +90,12 @@
     };
     reader.readAsText(file);
   };
+  // ui.js declares its own handleRestoreBackup and may run after this file, so (re)install ours
+  // at several moments; the input's onchange calls the global by name at click time.
+  const install = () => { window.handleRestoreBackup = validatedRestore; };
+  install();
+  document.addEventListener("DOMContentLoaded", install);
+  window.addEventListener("load", install);
+  setTimeout(install, 0);
+  setTimeout(install, 1500);
 })();

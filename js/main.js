@@ -2049,6 +2049,7 @@ function checkPastCoursesRequirement() {
       // السجل والمعدلات الفصلية والسنوية مع المعدل التراكمي المعروض.
       const transcriptCapMap = {};
       const transcriptAttempts = {};
+      const transcriptSuperseded = {}; // محاولات حلّت محلها إعادة: لا تدخل في المعدل السنوي (كالتراكمي)
       ALL_BATCHES.forEach(capBatch => {
         const capYearData = (capBatch === currentViewYear) ? getCurrentTableCourses() : (allYearsCourses[capBatch] || {});
         SEMESTER_CONFIGS.forEach(sem => {
@@ -2069,7 +2070,9 @@ function checkPastCoursesRequirement() {
               if (countedPts < pts) capGrade = cap.grade;
             }
             transcriptCapMap[capBatch + "|" + sem.id + "|" + cIdx] = { countedPts: countedPts, capGrade: capGrade };
+            if (isRetakeEff && prevAtt && prevAtt.key) transcriptSuperseded[prevAtt.key] = true;
             transcriptAttempts[courseKey] = {
+              key: capBatch + "|" + sem.id + "|" + cIdx,
               fails: (prevAtt ? (prevAtt.fails || 0) : 0) + (c.grade === "F" ? 1 : 0),
               grade: c.grade
             };
@@ -2103,8 +2106,9 @@ function checkPastCoursesRequirement() {
         SEMESTER_CONFIGS.forEach(sem => {
           const list = yearData[sem.id] || [];
           yearTotalCourses += list.length;
-          list.forEach(c => {
+          list.forEach((c, yIdx) => {
             if (c.grade === "W") return;
+            if (transcriptSuperseded[batchName + "|" + sem.id + "|" + yIdx]) return;
             const pts = GRADE_POINTS[c.grade] !== undefined ? GRADE_POINTS[c.grade] : 0;
             yearAttempted += c.credits;
             yearPoints += (c.credits * pts);

@@ -301,6 +301,13 @@ window.addEventListener("load", () => {
     } catch (e) { console.error(e); }
     origRecalc.call(window);
     if (typeof autoSaveAll === "function") autoSaveAll();
+    // الإزالة التلقائية تُدمَج في خطوة التاريخ التي سبببها (مثل حذف المقرر)
+    // حتى يسترجعها التراجع معها بخطوة واحدة بدل لقطة منفصلة غير متسقة.
+    try {
+      if (typeof historyManager !== "undefined" && historyManager && typeof historyManager.amendTopSnapshot === "function") {
+        historyManager.amendTopSnapshot();
+      }
+    } catch (e) { console.error(e); }
   };
   const wrapped = function () {
     const result = origRecalc.apply(this, arguments);

@@ -267,3 +267,54 @@
     white-space: normal;
   }
 }
+
+.transcript-scroll-hint {
+  display: none;
+  margin-top: 0.4rem;
+  font-size: 10px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+/* ===== سجل الدرجات على الموبايل (375px): الجدول يُقرأ ولا يُقطع =====
+   الجدول فيه ٨ أعمدة ولا يتسع لها عرض 375px، فبدل ضغط الأعمدة حتى تنقطع
+   أسماء المقررات، يُعطى الجدول حداً أدنى للعرض ويُمرر أفقياً داخل الكرت
+   نفسه (لا الصفحة)، مع تلميح أسفل الجدول. */
+@media (max-width: 640px) {
+  #transcriptContentBody {
+    padding-left: 0.6rem;
+    padding-right: 0.6rem;
+  }
+
+  #transcriptContentBody .overflow-x-auto {
+    overflow-x: auto;
+    overflow-y: visible;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    overscroll-behavior-x: contain;
+  }
+
+  #transcriptContentBody table {
+    min-width: 440px;
+    table-layout: auto;
+  }
+
+  #transcriptContentBody th,
+  #transcriptContentBody td {
+    padding-left: 0.35rem;
+    padding-right: 0.35rem;
+    word-break: normal;
+    overflow-wrap: break-word;
+  }
+
+  /* عمود اسم المقرر يبقى أوسع عمود ويقرأ كاملاً */
+  #transcriptContentBody table th:nth-child(2),
+  #transcriptContentBody table td:nth-child(2) {
+    min-width: 140px;
+  }
+
+  .transcript-scroll-hint {
+    display: block;
+  }
+}
+

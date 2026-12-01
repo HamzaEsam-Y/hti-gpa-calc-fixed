@@ -96,10 +96,10 @@ function validateProfileField(input, regex, errorMsg) {
       // ===== Validation =====
       let hasError = false;
 
-      // الاسم: حروف فقط (عربي أو إنجليزي)، لا يقبل أرقام
+      // الاسم: حروف ومسافات فقط (عربي أو إنجليزي) — لا أرقام ولا رموز مثل @@@###.
       const nameInput = document.getElementById("modalStudentName");
       const nameError = document.getElementById("nameFieldError");
-      if (!name || /\d/.test(name)) {
+      if (!name || !/^[\p{L}\s]+$/u.test(name)) {
         nameInput.classList.add("border-rose-400", "bg-rose-50");
         if (nameError) nameError.classList.remove("hidden");
         hasError = true;
@@ -120,10 +120,12 @@ function validateProfileField(input, regex, errorMsg) {
         if (codeError) codeError.classList.add("hidden");
       }
 
-      // العام الجامعي: أرقام وشرطة ومسافة فقط
+      // العام الجامعي: سنة من أربعة أرقام، أو مدى سنتين (2024/2025 أو 2024-2025) فقط.
+      // رموز مثل "---" أو "/" وحدها لا تُقبل.
       const yearInput = document.getElementById("modalAcademicYear");
       const yearError = document.getElementById("yearFieldError");
-      if (!year || /[^\d\/\-\s]/.test(year)) {
+      const YEAR_RE = /^((19|20)\d{2})(\s*[\/\-]\s*((19|20)\d{2}))?$/;
+      if (!year || !YEAR_RE.test(year)) {
         yearInput.classList.add("border-rose-400", "bg-rose-50");
         if (yearError) yearError.classList.remove("hidden");
         hasError = true;
@@ -1737,11 +1739,12 @@ function openTranscriptModal() {
                 <div class="text-[11px] font-bold flex items-center gap-2 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
                   <span>الساعات: <strong>${semHours}</strong></span>
                   <span class="text-slate-300">|</span>
-                  <span>المعدل الفصلي (SGPA): <strong class="text-emerald-700 font-black">${semSgpa.toFixed(2)}</strong></span>
+                  <span>المعدل الفصلي (SGPA): <strong class="text-emerald-700 font-black">${_displayGpa2(semSgpa).toFixed(2)}</strong></span>
                   ${semCapNotes.length ? `<span class="text-slate-300">|</span><span class="text-[10px] font-bold text-amber-700" title="المادة 20: تقدير الإعادة بعد الرسوب يُحتسب بحد أقصى (B+ للأولى، C+ للثانية، D+ بعدها). ${semCapNotes.join(' | ')}">(محسوب بسقف الإعادة)</span>` : ''}
                 </div>
               </div>
 
+              <p class="transcript-scroll-hint">← اسحب الجدول أفقياً لعرض باقي الأعمدة</p>
               <div class="overflow-x-auto rounded-xl border border-slate-200/70">
                 <table class="w-full text-xs text-right border-collapse">
                   <thead>
@@ -1778,7 +1781,7 @@ function openTranscriptModal() {
             <div class="flex items-center gap-3 text-xs bg-white px-3 py-1.5 rounded-xl border border-emerald-200 shadow-sm">
               <span>الساعات المجتازة: <strong class="text-slate-900 font-extrabold">${yearEarned} ساعة</strong></span>
               <span class="text-slate-300">|</span>
-              <span>المعدل السنوي: <strong class="text-emerald-700 font-black text-sm">${yearGpa.toFixed(2)}</strong></span>
+              <span>المعدل السنوي: <strong class="text-emerald-700 font-black text-sm">${_displayGpa2(yearGpa).toFixed(2)}</strong></span>
             </div>
           </div>
           <div>${semestersHtml}</div>

@@ -246,7 +246,7 @@
     }
 
     function calculateTargetGpaTool() {
-      const hOld = parseFloat(document.getElementById("t1_Hold").value);
+      const hOld = parseFloat(document.getElementById("t1_Hold").value || "0");
       const oldGpa = parseFloat(document.getElementById("t1_OldGpa").value);
       const hNew = parseFloat(document.getElementById("t1_Hnew").value);
       const targetGpa = parseFloat(document.getElementById("t1_TargetGpa").value);
@@ -283,7 +283,7 @@
     }
 
     function calculateProbationShieldTool() {
-      const hOld = parseFloat(document.getElementById("t2_Hold").value);
+      const hOld = parseFloat(document.getElementById("t2_Hold").value || "0");
       const oldGpa = parseFloat(document.getElementById("t2_OldGpa").value);
       const hNew = parseFloat(document.getElementById("t2_Hnew").value);
       const resDiv = document.getElementById("t2_result");
@@ -419,7 +419,7 @@
     }
 
     function calculateBestWorstTool() {
-      const hOld = parseFloat(document.getElementById("t4_Hold").value);
+      const hOld = parseFloat(document.getElementById("t4_Hold").value || "0");
       const oldGpa = parseFloat(document.getElementById("t4_OldGpa").value);
       const tbody = document.getElementById("bestWorstCoursesTable");
       const resDiv = document.getElementById("t4_result");

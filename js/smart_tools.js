@@ -425,16 +425,17 @@
       const resDiv = document.getElementById("t4_result");
       if (!validatePrevInputs(hOld, oldGpa, resDiv)) return;
 
-      if (isNaN(hOld) || isNaN(oldGpa)) {
+      if (isNaN(hOld) || (hOld > 0 && isNaN(oldGpa))) {
         resDiv.classList.remove("hidden");
         resDiv.className = "mt-4 p-4 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-sm";
         resDiv.innerHTML = `⚠️ يرجى إدخال الساعات السابقة والمعدل التراكمي السابق بصورة صحيحة.`;
         return;
       }
 
-      let bestPoints = hOld * oldGpa;
-      let worstPoints = hOld * oldGpa;
-      let realisticPoints = hOld * oldGpa;
+      const prevGpa = hOld === 0 ? 0 : oldGpa; // مستجد بلا سجل سابق: لا توجد نقاط سابقة
+      let bestPoints = hOld * prevGpa;
+      let worstPoints = hOld * prevGpa;
+      let realisticPoints = hOld * prevGpa;
       let totalNewHours = 0;
 
       const rows = tbody.querySelectorAll("tr");

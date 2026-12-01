@@ -33,7 +33,8 @@ class HistoryManager {
       prevHours: document.getElementById("prevHoursInput")?.value || "0",
       prevGpa: document.getElementById("prevGpaInput")?.value || "0",
       prevAttemptedHours: window.prevAttemptedHours || 0,
-      prevAttemptedFor: window.prevAttemptedFor || 0
+      prevAttemptedFor: window.prevAttemptedFor || 0,
+      extra: this._captureExtra()
     };
 
     // بصمة الحالة لمنع تكرار اللقطات المتطابقة
@@ -46,6 +47,62 @@ class HistoryManager {
       pa: snapshot.prevAttemptedHours
     });
     return snapshot;
+  }
+
+  // بيانات إضافية تصفّرها إعادة الضبط (الاسم، الرقم الأكاديمي، علامات المقررات السابقة، الإنذارات، التدريب الصيفي)
+  _captureExtra() {
+    const g = (id) => document.getElementById(id);
+    const t = (id) => (g(id) ? g(id).innerText || "" : "");
+    const val = (id) => (g(id) ? g(id).value : "");
+    const chk = (id) => (g(id) ? !!g(id).checked : false);
+    const hid = (id) => (g(id) ? g(id).classList.contains("hidden") : true);
+    return {
+      name: t("displayStudentName"),
+      code: t("displayStudentCode"),
+      mName: val("modalStudentName"),
+      mCode: val("modalStudentCode"),
+      hasConfiguredPastCourses: typeof hasConfiguredPastCourses !== "undefined" ? hasConfiguredPastCourses : false,
+      priorWarnAnswered: typeof priorWarnAnswered !== "undefined" ? priorWarnAnswered : false,
+      summer: typeof summerTrainingState !== "undefined" ? JSON.parse(JSON.stringify(summerTrainingState)) : null,
+      warnYes: chk("priorWarnRadioYes"),
+      warnNo: chk("priorWarnRadioNo"),
+      warnCount: val("priorWarningsCountSelect"),
+      warnWrapHidden: hid("priorWarnSelectWrapper"),
+      mWarnYes: chk("modalPriorWarnYes"),
+      mWarnNo: chk("modalPriorWarnNo"),
+      mWarnCount: val("modalPriorWarnCount"),
+      mWarnWrapHidden: hid("modalPriorWarnCountWrapper"),
+      train1: chk("checkSummerTrain1"),
+      train2: chk("checkSummerTrain2")
+    };
+  }
+
+  // استرجاع البيانات الإضافية (فقط للقطات الكاملة الخاصة بإعادة الضبط)
+  _applyExtra(snapshot) {
+    const x = snapshot && snapshot._full ? snapshot.extra : null;
+    if (!x) return;
+    const g = (id) => document.getElementById(id);
+    const setText = (id, v) => { if (g(id)) g(id).innerText = v; };
+    const setVal = (id, v) => { if (g(id) && v !== undefined && v !== null) g(id).value = v; };
+    const setChk = (id, v) => { if (g(id)) g(id).checked = !!v; };
+    const setHid = (id, h) => { if (g(id)) g(id).classList.toggle("hidden", !!h); };
+    setText("displayStudentName", x.name);
+    setText("displayStudentCode", x.code);
+    setVal("modalStudentName", x.mName);
+    setVal("modalStudentCode", x.mCode);
+    hasConfiguredPastCourses = !!x.hasConfiguredPastCourses;
+    priorWarnAnswered = !!x.priorWarnAnswered;
+    if (x.summer) summerTrainingState = JSON.parse(JSON.stringify(x.summer));
+    setChk("priorWarnRadioYes", x.warnYes);
+    setChk("priorWarnRadioNo", x.warnNo);
+    setVal("priorWarningsCountSelect", x.warnCount);
+    setHid("priorWarnSelectWrapper", x.warnWrapHidden);
+    setChk("modalPriorWarnYes", x.mWarnYes);
+    setChk("modalPriorWarnNo", x.mWarnNo);
+    setVal("modalPriorWarnCount", x.mWarnCount);
+    setHid("modalPriorWarnCountWrapper", x.mWarnWrapHidden);
+    setChk("checkSummerTrain1", x.train1);
+    setChk("checkSummerTrain2", x.train2);
   }
 
   // تخزين حالة بعد حدوث تعديل فعلي
@@ -166,6 +223,9 @@ class HistoryManager {
     window.prevAttemptedHours = snapshot.prevAttemptedHours || 0;
     window.prevAttemptedFor = snapshot.prevAttemptedFor || 0;
 
+    // استرجاع الاسم والرقم الأكاديمي وعلامات المقررات السابقة (للقطات إعادة الضبط)
+    this._applyExtra(snapshot);
+
     // تحديث واجهة الفرقة (خانات السجل السابق وزر الانتقال) قبل إعادة رسم الجدول
     if (typeof handleBatchChange === "function") {
       handleBatchChange(false);
@@ -176,6 +236,7 @@ class HistoryManager {
     if (typeof updateYearTabsUI === "function") {
       updateYearTabsUI();
     }
+    this._applyExtra(snapshot);
     if (typeof recalculateAll === "function") {
       recalculateAll();
     }
@@ -320,12 +381,23 @@ document.addEventListener("DOMContentLoaded", _hmSetupHistoryHooks);
 
 // إعادة ضبط جميع البيانات: config.js يعيد تعريف الدالة عند window DOMContentLoaded،
 // لذلك نغلّفها هنا في مستمع window مسجّل بعده (undo.js يُحمَّل بعد config.js)
-// حتى يُطبَّق الغلاف على النسخة النهائية. بعد إعادة الضبط الفعلية نمسح السجل
-// بالكامل ونبدأ من الحالة المصفّرة، فلا يمكن الرجوع لحالة نصف مصفّرة.
+// حتى يُطبَّق الغلاف على النسخة النهائية. بعد إعادة الضبط المؤكدة (بالتأكيدين)
+// نحفظ لقطة كاملة قبلها (مقررات + اسم + رقم أكاديمي + علامات المقررات السابقة)
+// ولقطة بعدها، فيرجع زر التراجع خطوة واحدة للخلف إلى الحالة السابقة كاملة.
 window.addEventListener("DOMContentLoaded", () => {
   const orig = window.resetAllDataFactoryPrompt;
   if (typeof orig !== "function" || orig._hmWrapped) return;
   const wrapped = function () {
+    const hm = historyManager;
+    // لقطة كاملة قبل إعادة الضبط (لا تُخزَّن إلا إذا تم التأكيدان)
+    let pre = null;
+    try {
+      pre = hm._capture("قبل إعادة الضبط");
+      pre._full = true;
+    } catch (e) {
+      console.warn("History pre-reset capture failed:", e);
+    }
+
     // نحسب موافقات التأكيد: إعادة الضبط تتم فقط لو وافق المستخدم على التأكيدين
     const realConfirm = window.confirm;
     let yes = 0;
@@ -340,12 +412,22 @@ window.addEventListener("DOMContentLoaded", () => {
     } finally {
       window.confirm = realConfirm;
     }
+
     try {
-      if (yes >= 2) {
-        historyManager.undoStack = [];
-        historyManager.redoStack = [];
-        historyManager.pushBaseline("بعد إعادة الضبط", false);
-        historyManager.updateUndoUI();
+      if (yes >= 2 && pre) {
+        const top = hm.undoStack[hm.undoStack.length - 1];
+        const same = top && top._full && top._key === pre._key &&
+          JSON.stringify(top.extra) === JSON.stringify(pre.extra);
+        const push = (s) => {
+          hm.undoStack.push(s);
+          if (hm.undoStack.length > hm.maxHistory) hm.undoStack.shift();
+        };
+        if (!same) push(pre);
+        const post = hm._capture("إعادة ضبط كل البيانات");
+        post._full = true;
+        push(post);
+        hm.redoStack = [];
+        hm.updateUndoUI();
       }
     } catch (e) {
       console.warn("History reset hook failed:", e);

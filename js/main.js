@@ -2045,8 +2045,55 @@ function checkPastCoursesRequirement() {
 
       let hasAnyCoursesAcrossYears = false;
 
+      // محرك سقف الإعادة للسجل (المادة 20): نفس قاعدة الحاسبة (retakeCapForFails) حتى تتطابق نقاط
+      // السجل والمعدلات الفصلية والسنوية مع المعدل التراكمي المعروض.
+      const transcriptCapMap = {};
+      const transcriptAttempts = {};
+      ALL_BATCHES.forEach(capBatch => {
+        const capYearData = (capBatch === currentViewYear) ? getCurrentTableCourses() : (allYearsCourses[capBatch] || {});
+        SEMESTER_CONFIGS.forEach(sem => {
+          (capYearData[sem.id] || []).forEach((c, cIdx) => {
+            if (!c.searchVal || !c.searchVal.trim()) return;
+            if (c.grade === "W") return;
+            const courseKey = extractCourseCode(c.searchVal) || c.searchVal;
+            const pts = GRADE_POINTS[c.grade] !== undefined ? GRADE_POINTS[c.grade] : 0;
+            const prevAtt = transcriptAttempts[courseKey];
+            // كشف الإعادة كما في الحاسبة: علامة "إعادة" أو تكرار المقرر بعد محاولة راسبة
+            const isRetakeEff = !!c.isRetake || (!!prevAtt && prevAtt.grade === "F");
+            let countedPts = pts;
+            let capGrade = null;
+            // (20-ب): إعادة مقرر مجتاز للتحسين تُحتسب بدرجتها دون سقف، والسقف (20-أ) بعد الرسوب فقط
+            if (isRetakeEff && (!prevAtt || prevAtt.grade === "F")) {
+              const cap = retakeCapForFails(prevAtt ? (prevAtt.fails || 0) : 0);
+              countedPts = Math.min(cap.points, pts);
+              if (countedPts < pts) capGrade = cap.grade;
+            }
+            transcriptCapMap[capBatch + "|" + sem.id + "|" + cIdx] = { countedPts: countedPts, capGrade: capGrade };
+            transcriptAttempts[courseKey] = {
+              fails: (prevAtt ? (prevAtt.fails || 0) : 0) + (c.grade === "F" ? 1 : 0),
+              grade: c.grade
+            };
+          });
+        });
+      });
+
+      // نسخة عرض بدرجة السقف لكل سنة/فصل (لا تُعدّل البيانات المحفوظة)
+      const transcriptCappedYearData = {};
+      ALL_BATCHES.forEach(capBatch => {
+        const capYearData = (capBatch === currentViewYear) ? getCurrentTableCourses() : (allYearsCourses[capBatch] || {});
+        const shadowYear = {};
+        SEMESTER_CONFIGS.forEach(sem => {
+          shadowYear[sem.id] = (capYearData[sem.id] || []).map((c, cIdx) => {
+            const capInfo = transcriptCapMap[capBatch + "|" + sem.id + "|" + cIdx];
+            if (!capInfo || !capInfo.capGrade) return c;
+            return Object.assign({}, c, { grade: capInfo.capGrade, capGrade: capInfo.capGrade, capFrom: c.grade });
+          });
+        });
+        transcriptCappedYearData[capBatch] = shadowYear;
+      });
+
       ALL_BATCHES.forEach((batchName, bIndex) => {
-        const yearData = (batchName === currentViewYear) ? getCurrentTableCourses() : (allYearsCourses[batchName] || {});
+        const yearData = transcriptCappedYearData[batchName] || ((batchName === currentViewYear) ? getCurrentTableCourses() : (allYearsCourses[batchName] || {}));
         
         let yearAttempted = 0;
         let yearEarned = 0;
@@ -2118,6 +2165,7 @@ function checkPastCoursesRequirement() {
                   <div class="flex items-center gap-2">
                     <span>${c.searchVal || "مقرر بدون اسم"}</span>
                     ${c.isRetake ? '<span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-900 border border-amber-300">إعادة/تحسين</span>' : ''}
+                    ${c.capFrom ? `<span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-rose-100 text-rose-900 border border-rose-300" title="المادة 20: تقدير الإعادة بعد الرسوب يُحتسب بحد أقصى ${c.capGrade}">محتسب بسقف ${c.capGrade} (الفعلي ${c.capFrom})</span>` : ''}
                   </div>
                 </td>
                 <td class="p-2.5 text-center font-bold">${c.credits}</td>

@@ -240,21 +240,36 @@ window.addEventListener("load", () => {
 // card shows the value just below it (1.9954 -> 1.99, 3.695 -> 3.69). Warnings, credit
 // caps and bands keep comparing the real CGPA, so no threshold itself moves.
 (function () {
+  // اسم التقدير في كارت المعدل يأتي من GRADE_FULL_NAMES (config.js) وحده، حتى لا تختلف
+  // تسمية الشريط عن بقية الموقع (السجل، حاسبة الإعادة، الأدوات). التقييم بالإنذار يُضاف
+  // للمعدلات تحت 2.00 لأنه وصف حالة من اللائحة (المادة 21)، لا اسم تقدير.
+  var gradeName = function (letter) {
+    try {
+      if (typeof GRADE_FULL_NAMES !== "undefined" && GRADE_FULL_NAMES && GRADE_FULL_NAMES[letter]) {
+        return GRADE_FULL_NAMES[letter];
+      }
+    } catch (e) { }
+    return letter;
+  };
+  // [الحد الأدنى, الحرف, نص الشرح, هل يظهر وصف الإنذار]
   var BANDS = [
-    [4.00, "A+ / ممتاز مرتفع", "أداء أكاديمي استثنائي وممتاز جداً 🌟"],
-    [3.70, "A / ممتاز", "معدل ممتاز وقريب من القمة 🌟"],
-    [3.40, "A- / ممتاز", "معدل ممتاز وقريب من القمة 🌟"],
-    [3.20, "B+ / جيد جداً", "معدل جيد جداً ومؤهل لمرتبة الشرف 👏"],
-    [3.00, "B / جيد جداً منخفض", "معدل جيد جداً، ومحتاج شوية مجهود للوصول للمرتبة الأعلى 👏"],
-    [2.80, "B- / جيد مرتفع", "معدل جيد مرتفع 👍"],
-    [2.60, "C+ / جيد +", "معدل جيد ومستقر 👍"],
-    [2.40, "C / جيد", "معدل مستقر في النطاق الجيد 👍"],
-    [2.20, "C- / جيد منخفض", "معدل في نهاية النطاق الجيد، حاول ترفعه 💪"],
-    [2.00, "D+ / مقبول", "فوق الحد الأدنى للتخرج مباشرة ⚠️"],
-    [1.50, "D / مقبول منخفض / إنذار أكاديمي", "المعدل تحت 2.00 — في منطقة خطر الإنذار 🚨"],
-    [1.00, "D- / ضعيف / إنذار أكاديمي", "المعدل تحت 2.00 — في منطقة خطر الإنذار 🚨"],
-    [-1, "F / إنذار أكاديمي", "المعدل تحت 2.00 — في منطقة خطر الإنذار 🚨"]
+    [4.00, "A+", "أداء أكاديمي استثنائي وممتاز جداً 🌟", false],
+    [3.70, "A", "معدل ممتاز وقريب من القمة 🌟", false],
+    [3.40, "A-", "معدل ممتاز وقريب من القمة 🌟", false],
+    [3.20, "B+", "معدل جيد جداً ومؤهل لمرتبة الشرف 👏", false],
+    [3.00, "B", "معدل جيد جداً، ومحتاج شوية مجهود للوصول للمرتبة الأعلى 👏", false],
+    [2.80, "B-", "معدل جيد جداً منخفض 👍", false],
+    [2.60, "C+", "معدل جيد مرتفع 👍", false],
+    [2.40, "C", "معدل مستقر في النطاق الجيد 👍", false],
+    [2.20, "C-", "معدل في نهاية النطاق الجيد، حاول ترفعه 💪", false],
+    [2.00, "D+", "فوق الحد الأدنى للتخرج مباشرة ⚠️", false],
+    [1.50, "D", "المعدل تحت 2.00 — في منطقة خطر الإنذار 🚨", true],
+    [1.00, "D-", "المعدل تحت 2.00 — في منطقة خطر الإنذار 🚨", true],
+    [-1, "F", "المعدل تحت 2.00 — في منطقة خطر الإنذار 🚨", true]
   ];
+  var bandLabel = function (band) {
+    return gradeName(band[1]) + (band[3] ? " / إنذار أكاديمي" : "");
+  };
   // Every two-decimal threshold the site compares a CGPA against: bylaw Arts. 14 and 21
   // (1.00, 2.00, 3.00) and the letter bands above (1.50 through 4.00). The 3.60 step left
   // in main.js's old label code is superseded by these bands, so it is not one.
@@ -293,8 +308,16 @@ window.addEventListener("load", () => {
     var v = parseFloat(D.textContent);
     if (!(v > 0)) return; // no courses yet: keep main.js's empty state ("-")
     var band = bandFor(v);
-    if (L.textContent !== band[1]) L.textContent = band[1];
+    var label = bandLabel(band);
+    if (L.textContent !== label) L.textContent = label;
     if (T.textContent !== band[2]) T.textContent = band[2];
+  };
+  // نفس الدالة متاحة لأي شاشة أخرى (السجل، الأدوات) حتى تُطبق قاعدة العرض واحدة في كل مكان.
+  window._gpaDisplay = displayCgpa;
+  // شريط تقدير المعدل من نفس مصدر أسماء التقديرات (GRADE_FULL_NAMES) لكل من يسأل.
+  window._cgpaBandFor = function (v) {
+    var band = bandFor(v);
+    return { label: bandLabel(band), text: band[2] };
   };
   // The "كيف حُسب هذا المعدل؟" box repeats the CGPA as points ÷ hours; keep that number
   // equal to the card so the two lines on screen never disagree.

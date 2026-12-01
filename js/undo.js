@@ -44,7 +44,8 @@ class HistoryManager {
       c: snapshot.allYearsCourses,
       h: snapshot.prevHours,
       g: snapshot.prevGpa,
-      pa: snapshot.prevAttemptedHours
+      pa: snapshot.prevAttemptedHours,
+      st: snapshot.extra && snapshot.extra.summer ? [!!snapshot.extra.summer.train1, !!snapshot.extra.summer.train2] : null
     });
     return snapshot;
   }
@@ -241,6 +242,18 @@ class HistoryManager {
       updateYearTabsUI();
     }
     this._applyExtra(snapshot);
+
+    // علامات التدريب الصيفي تُسترجع مع كل لقطة (وليس لقطات إعادة الضبط فقط)
+    const sx = snapshot.extra;
+    if (sx) {
+      if (sx.summer && typeof summerTrainingState !== "undefined") {
+        summerTrainingState = JSON.parse(JSON.stringify(sx.summer));
+      }
+      const st1 = document.getElementById("checkSummerTrain1");
+      const st2 = document.getElementById("checkSummerTrain2");
+      if (st1 && sx.train1 !== undefined) st1.checked = !!sx.train1;
+      if (st2 && sx.train2 !== undefined) st2.checked = !!sx.train2;
+    }
     if (typeof recalculateAll === "function") {
       recalculateAll();
     }
@@ -468,4 +481,13 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
     historyManager.redo();
   }
+});
+
+
+// تفعيل أو إلغاء التدريب الصيفي: يُسجَّل في التاريخ ليسترجعه التراجع.
+// يُغلَّف عند load لأن config.js يعرّف الدالة عند DOMContentLoaded (بعد مستمع document الخاص بالإعداد).
+window.addEventListener("load", () => {
+  _hmWrapAfter("toggleSummerTraining", () => {
+    historyManager.pushState("تغيير حالة التدريب الصيفي");
+  });
 });

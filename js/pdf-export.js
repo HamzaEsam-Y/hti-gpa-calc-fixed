@@ -16,6 +16,13 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
     });
   }
+  // The header and the modal are RTL, so a Latin name gets its words reordered
+  // ("Yosry Hamza"). Isolate the name in a run whose base direction follows its
+  // script: Latin reads left-to-right, Arabic keeps RTL.
+  function bdiName(s) {
+    var isArabic = /[\u0600-\u06FF]/.test(String(s));
+    return '<bdi dir="' + (isArabic ? "rtl" : "ltr") + '" style="unicode-bidi:isolate;display:inline-block">' + esc(s) + '</bdi>';
+  }
   function isolateCodes(root) {
     // wrap Latin course codes (e.g. "CS 101", "H101") in an isolated LTR run
     var re = /[A-Za-z]{1,6}\s?-?\d{2,4}[A-Za-z]?/g;
@@ -98,6 +105,16 @@
       "#pdfExportRoot td, #pdfExportRoot th { padding:6px 6px; vertical-align:middle; }";
     wrap.appendChild(style);
 
+    // years with no courses: dropped from the PDF body (their cards could split at a
+    // page break and left page 2 nearly empty) and listed in one line in the header
+    var emptyYears = [];
+    Array.prototype.forEach.call(body.children, function (el) {
+      if (el.classList && el.classList.contains("pdf-empty-year")) {
+        var h = el.querySelector("h4");
+        if (h && h.textContent.trim()) emptyYears.push(h.textContent.trim());
+      }
+    });
+
     var header = document.createElement("div");
     header.className = "pdf-keep";
     header.style.cssText = "padding:6px 0 10px;border-bottom:2px solid #059669;margin-bottom:12px;";
@@ -105,18 +122,26 @@
       '<div style="text-align:center;font-size:18px;font-weight:800;margin-bottom:8px;">السجل الأكاديمي التراكمي</div>' +
       '<div dir="ltr" style="text-align:center;font-size:11px;color:#64748b;margin:-4px 0 8px;">Official Transcript</div>' +
       '<table style="width:100%;font-size:13px;"><tbody>' +
-      '<tr><td style="width:50%"><span style="color:#64748b">اسم الطالب: </span><strong>' + esc(name) + '</strong></td>' +
+      '<tr><td style="width:50%"><span style="color:#64748b">اسم الطالب: </span><strong>' + bdiName(name) + '</strong></td>' +
       '<td style="width:50%"><span style="color:#64748b">الرقم الأكاديمي: </span><strong><bdi dir="ltr">' + esc(code) + '</bdi></strong></td></tr>' +
       '<tr><td><span style="color:#64748b">الفرقة: </span><strong>' + esc(batch || "-") + '</strong></td>' +
       '<td><span style="color:#64748b">المعدل التراكمي العام <bdi dir="ltr">(CGPA)</bdi>: </span><strong style="color:#047857"><bdi dir="ltr">' + esc(cgpa) + '</bdi></strong></td></tr>' +
       '<tr><td><span style="color:#64748b">الساعات المكتسبة: </span><strong>' + esc(hours || "-") + '</strong></td>' +
       '<td><span style="color:#64748b">تاريخ الإصدار: </span><strong>' + esc(today) + '</strong></td></tr>' +
       '</tbody></table>';
+    if (emptyYears.length) {
+      var note = document.createElement("div");
+      note.className = "pdf-keep";
+      note.style.cssText = "text-align:center;font-size:10.5px;color:#64748b;padding-top:6px;";
+      note.textContent = "لم يتم تسجيل مقررات بعد في: " + emptyYears.join("، ");
+      header.appendChild(note);
+    }
     wrap.appendChild(header);
 
     var clone = body.cloneNode(true);
     clone.removeAttribute("id");
     clone.style.cssText = "overflow:visible;padding:0;";
+    clone.querySelectorAll(".pdf-empty-year").forEach(function (el) { el.parentNode.removeChild(el); });
     // remove delete buttons, controls, icons
     clone.querySelectorAll("button, .no-print, svg, i[data-lucide], input, select").forEach(function (el) { el.remove(); });
     // drop the now-empty delete column cells/headers

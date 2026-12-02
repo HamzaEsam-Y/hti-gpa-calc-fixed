@@ -1657,6 +1657,7 @@ function openTranscriptModal() {
         yearCard.className = "bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden";
 
         if (yearTotalCourses === 0) {
+          yearCard.classList.add("pdf-empty-year");
           yearCard.innerHTML = `
             <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
               <div class="flex items-center gap-2">
@@ -1858,5 +1859,4 @@ function exportTranscriptToPDF() {
     window.print();
   }
 }
-
 

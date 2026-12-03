@@ -3,7 +3,18 @@
  * GPA Portal - Computer Science Credit Hours System
  */
 
+// GPA 2 own Firebase project (separate database and rules).
 const firebaseConfig = {
+  apiKey: "NEW_API_KEY",
+  authDomain: "NEW_PROJECT.firebaseapp.com",
+  projectId: "NEW_PROJECT",
+  storageBucket: "NEW_PROJECT.firebasestorage.app",
+  messagingSenderId: "NEW_SENDER",
+  appId: "NEW_APP_ID"
+};
+
+// Old project: read-only source for the one-time import of existing students.
+const oldFirebaseConfig = {
   apiKey: "AIzaSyDpd3JM18bcwWYfyduVR5zTDT4xTxR_A-Q",
   authDomain: "gpaa-c66e0.firebaseapp.com",
   projectId: "gpaa-c66e0",

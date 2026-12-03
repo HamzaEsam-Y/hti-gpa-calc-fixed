@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>لوحة صاحب الموقع</title>
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;max-width:900px;margin:0 auto;padding:16px;line-height:1.7;color:#1e293b;background:#f8fafc}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px 16px;margin:12px 0}
+summary{cursor:pointer;font-weight:600}
+table{border-collapse:collapse;width:100%;margin:6px 0;font-size:14px}
+td,th{border:1px solid #e2e8f0;padding:4px 8px;text-align:right}
+.muted{color:#64748b;font-size:13px}
+input{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box}
+button{padding:8px 18px;border-radius:999px;border:0;background:#047857;color:#fff;font-weight:700;cursor:pointer}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<script src="js/config.js"></script>
+</head>
+<body>
+<h1>لوحة صاحب الموقع</h1>
+<p><button id="signin">تسجيل الدخول بجوجل</button> <button id="signout" style="display:none;background:#64748b">خروج</button></p>
+<div id="msg" class="muted">سجل دخول بحساب صاحب الموقع.</div>
+<input id="q" placeholder="ابحث بالاسم أو الإيميل" style="display:none">
+<div id="list"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+firebase.initializeApp(firebaseConfig);
+const fbAuth = firebase.auth(), fbDb = firebase.firestore();
+let all = [];
+function coursesHtml(d) {
+  let out = "";
+  const years = (d && d.allYearsCourses) || {};
+  Object.keys(years).forEach((y) => {
+    Object.keys(years[y] || {}).forEach((sem) => {
+      const rows = (years[y][sem] || []).filter((c) => c && (c.searchVal || c.grade || c.name));
+      if (!rows.length) return;
+      out += "<h4>" + esc(y) + " - " + esc(sem) + "</h4><table><tr><th>المادة</th><th>الساعات</th><th>التقدير</th></tr>" +
+        rows.map((c) => "<tr><td>" + esc(c.searchVal || c.name || "") + "</td><td>" + esc(c.credits) + "</td><td>" + esc(c.grade) + "</td></tr>").join("") + "</table>";
+    });
+  });
+  return out || '<p class="muted">لا توجد مواد مسجلة.</p>';
+}
+function render() {
+  const q = $("q").value.trim().toLowerCase();
+  const rows = all.filter((s) => !q || (s.name + " " + s.code + " " + s.uid).toLowerCase().includes(q));
+  $("list").innerHTML = rows.map((d) =>
+    '<details class="card"><summary>' + esc(d.name || "-") + " | " + esc(d.code) + '</summary>' +
+    '<p class="muted">آخر تحديث: ' + esc(d.updatedAt || "-") + " | uid: " + esc(d.uid) + "</p>" +
+    "<p>الفرقة: " + esc(d.batch) + " | ساعات سابقة: " + esc(d.prevHours) + " | المعدل السابق: " + esc(d.prevGpa) + "</p>" +
+    coursesHtml(d) + "</details>").join("");
+}
+$("signin").onclick = () => fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch((e) => { $("msg").textContent = "تعذر تسجيل الدخول: " + e.message; });
+$("signout").onclick = () => fbAuth.signOut();
+fbAuth.onAuthStateChanged(async (u) => {
+  $("signin").style.display = u ? "none" : ""; $("signout").style.display = u ? "" : "none";
+  if (!u) { $("list").innerHTML = ""; $("q").style.display = "none"; return; }
+  $("msg").textContent = "جاري التحميل...";
+  try {
+    const snap = await fbDb.collection("students").get();
+    all = snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
+    all.sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
+    $("msg").textContent = "عدد الطلاب المسجلين: " + all.length;
+    $("q").style.display = "block"; $("q").oninput = render; render();
+  } catch (e) { $("msg").textContent = "الصفحة دي لصاحب الموقع بس."; }
+});
+</script>
+</body>
+</html>

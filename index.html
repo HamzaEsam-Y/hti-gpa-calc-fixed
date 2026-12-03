@@ -1520,5 +1520,83 @@
       holdTimer = setTimeout(step, 900);
     })();
   </script>
+  <style>
+    /* GPA 2: sections fade and slide a few pixels when the student switches tabs */
+    .tab-swap-anim { will-change: opacity, transform; }
+  </style>
+  <script>
+    /* GPA 2: smooth tab switch - the outgoing section fades out, the incoming one fades in */
+    (function () {
+      var reduce = false;
+      try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+
+      var SECTIONS = { calculator: 'calculator-section', suite: 'suite-section', tree: 'tree-section', bylaws: 'bylaws-section' };
+      var OUT_MS = 150, IN_MS = 220;
+      var busy = false;
+
+      function sectionFor(tabId) { return document.getElementById(SECTIONS[tabId] || ''); }
+      function visibleSection() {
+        for (var k in SECTIONS) {
+          var el = document.getElementById(SECTIONS[k]);
+          if (el && !el.classList.contains('hidden')) return el;
+        }
+        return null;
+      }
+
+      function wrap() {
+        var orig = window.switchTab;
+        if (typeof orig !== 'function' || orig.__gpaSmooth) return !!orig;
+        var smooth = function (tabId) {
+          var target = sectionFor(tabId);
+          var current = visibleSection();
+          if (reduce || busy || !target || !current || current === target) { orig(tabId); return; }
+          busy = true;
+
+          current.classList.add('tab-swap-anim');
+          current.style.transition = 'opacity ' + OUT_MS + 'ms ease, transform ' + OUT_MS + 'ms ease';
+          current.style.opacity = '0';
+          current.style.transform = 'translateY(6px)';
+
+          setTimeout(function () {
+            orig(tabId);
+            current.classList.remove('tab-swap-anim');
+            current.style.transition = '';
+            current.style.opacity = '';
+            current.style.transform = '';
+
+            var incoming = sectionFor(tabId);
+            if (incoming) {
+              incoming.classList.add('tab-swap-anim');
+              incoming.style.transition = 'none';
+              incoming.style.opacity = '0';
+              incoming.style.transform = 'translateY(-6px)';
+              void incoming.offsetHeight;
+              incoming.style.transition = 'opacity ' + IN_MS + 'ms ease, transform ' + IN_MS + 'ms ease';
+              incoming.style.opacity = '1';
+              incoming.style.transform = 'translateY(0)';
+              setTimeout(function () {
+                incoming.classList.remove('tab-swap-anim');
+                incoming.style.transition = '';
+                incoming.style.opacity = '';
+                incoming.style.transform = '';
+                busy = false;
+              }, IN_MS + 40);
+            } else {
+              busy = false;
+            }
+          }, OUT_MS);
+        };
+        smooth.__gpaSmooth = true;
+        window.switchTab = smooth;
+        return true;
+      }
+
+      if (!wrap()) {
+        document.addEventListener('DOMContentLoaded', wrap);
+        window.addEventListener('load', wrap);
+        setTimeout(wrap, 300);
+      }
+    })();
+  </script>
 </body>
 </html>

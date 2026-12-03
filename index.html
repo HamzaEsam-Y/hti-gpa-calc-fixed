@@ -1352,7 +1352,8 @@
     }
   </style>
   <script>
-    /* GPA 2: tab strip - edge fade + gentle auto-cycle that pauses while the student touches it and picks up again 5s later */
+    /* GPA 2: tab strip - edge fade + gentle auto-cycle. It pauses only while a finger is on the strip itself
+       and picks up again 5s after the finger lifts. Scrolling the page does not stop it. */
     (function () {
       var strip = document.getElementById('tabs-scroller');
       if (!strip) return;
@@ -1379,8 +1380,14 @@
 
       try { localStorage.removeItem('hti_tabs_cycle_v1'); } catch (e) {}
 
-      var RESUME_MS = 5000;
-      var timer = null, raf = null, paused = false;
+      var RESUME_MS = 5000;   /* how long after the finger lifts the cycle picks up */
+      var STEP_MS = 700;      /* glide time to the next tab */
+      var HOLD_MS = 950;      /* pause on each tab */
+      var TICK_MS = 30;       /* timer driven, so the strip keeps moving while the page is being scrolled */
+
+      var ticker = null, holdTimer = null, resumeTimer = null;
+      var paused = false, onStrip = false;
+      var startX = 0, startY = 0;
 
       function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
 
@@ -1402,70 +1409,115 @@
 
       var idx = 0, cur = 0;
 
-      function animateTo(target, dur, done) {
-        var from = cur, start = null;
-        function frame(now) {
-          if (paused) return;
-          if (start === null) start = now;
-          var t = Math.min(1, (now - start) / dur);
-          cur = from + (target - from) * ease(t);
+      function clearTimers() {
+        if (ticker) { clearTimeout(ticker); ticker = null; }
+        if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+        if (resumeTimer) { clearTimeout(resumeTimer); resumeTimer = null; }
+      }
+
+      function glideTo(target, done) {
+        var from = cur, t0 = Date.now();
+        function tick() {
+          if (paused) { ticker = null; return; }
+          var p = Math.min(1, (Date.now() - t0) / STEP_MS);
+          cur = from + (target - from) * ease(p);
           strip.scrollLeft = -cur;
-          if (t < 1) {
-            raf = requestAnimationFrame(frame);
+          if (p < 1) {
+            ticker = setTimeout(tick, TICK_MS);
           } else {
+            ticker = null;
             cur = target;
             strip.scrollLeft = -cur;
             updateFade();
             done();
           }
         }
-        raf = requestAnimationFrame(frame);
+        tick();
       }
 
       function step() {
         if (paused) return;
-        animateTo(stops[idx], 700, function () {
+        glideTo(stops[idx], function () {
           if (paused) return;
-          timer = setTimeout(function () {
+          holdTimer = setTimeout(function () {
             if (paused) return;
             idx = (idx + 1) % stops.length;
             step();
-          }, 950);
+          }, HOLD_MS);
         });
       }
 
+      function nearestIndex() {
+        var best = 0, bd = Infinity;
+        for (var i = 0; i < stops.length; i++) {
+          var d = Math.abs(stops[i] - cur);
+          if (d < bd) { bd = d; best = i; }
+        }
+        return best;
+      }
+
       function pause() {
+        if (paused) return;
         paused = true;
-        if (timer) { clearTimeout(timer); timer = null; }
-        if (raf) { cancelAnimationFrame(raf); raf = null; }
+        clearTimers();
         cur = Math.abs(strip.scrollLeft);
       }
 
-      function scheduleResume() {
-        if (timer) { clearTimeout(timer); timer = null; }
-        timer = setTimeout(function () {
-          if (!paused) return;
-          paused = false;
-          cur = Math.abs(strip.scrollLeft);
-          var best = 0, bd = Infinity;
-          for (var i = 0; i < stops.length; i++) {
-            var d = Math.abs(stops[i] - cur);
-            if (d < bd) { bd = d; best = i; }
-          }
-          idx = (best + 1) % stops.length; /* carry on with the next tab, not the one it is already on */
-          step();
+      function resumeNow() {
+        if (!paused) return;
+        clearTimers();
+        paused = false;
+        cur = Math.abs(strip.scrollLeft);
+        idx = (nearestIndex() + 1) % stops.length;
+        step();
+      }
+
+      function resumeLater() {
+        if (!paused) return;
+        if (resumeTimer) clearTimeout(resumeTimer);
+        resumeTimer = setTimeout(function () {
+          resumeTimer = null;
+          resumeNow();
         }, RESUME_MS);
       }
 
-      ['pointerdown', 'touchstart'].forEach(function (ev) {
-        strip.addEventListener(ev, pause, { passive: true });
-      });
-      ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(function (ev) {
-        window.addEventListener(ev, scheduleResume, { passive: true });
-      });
-      strip.addEventListener('wheel', function () { pause(); scheduleResume(); }, { passive: true });
+      /* only a finger that lands on the strip itself pauses the cycle */
+      strip.addEventListener('touchstart', function (e) {
+        var t = e.touches && e.touches[0];
+        onStrip = true;
+        if (t) { startX = t.clientX; startY = t.clientY; }
+        pause();
+      }, { passive: true });
+      strip.addEventListener('pointerdown', function (e) {
+        onStrip = true;
+        startX = e.clientX; startY = e.clientY;
+        pause();
+      }, { passive: true });
 
-      timer = setTimeout(step, 900);
+      /* a finger that starts on the strip and then scrolls the page is not a strip touch: carry on at once */
+      function checkGesture(x, y) {
+        if (!onStrip || !paused) return;
+        var dy = y - startY, dx = x - startX;
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+          onStrip = false;
+          resumeNow();
+        }
+      }
+      strip.addEventListener('touchmove', function (e) {
+        var t = e.touches && e.touches[0];
+        if (t) checkGesture(t.clientX, t.clientY);
+      }, { passive: true });
+      strip.addEventListener('pointermove', function (e) {
+        checkGesture(e.clientX, e.clientY);
+      }, { passive: true });
+
+      window.addEventListener('touchend', function () { onStrip = false; resumeLater(); }, { passive: true });
+      window.addEventListener('pointerup', function () { onStrip = false; resumeLater(); }, { passive: true });
+      window.addEventListener('touchcancel', function () { onStrip = false; resumeNow(); }, { passive: true });
+      window.addEventListener('pointercancel', function () { onStrip = false; resumeNow(); }, { passive: true });
+      strip.addEventListener('wheel', function () { pause(); resumeLater(); }, { passive: true });
+
+      holdTimer = setTimeout(step, 900);
     })();
   </script>
 </body>

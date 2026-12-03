@@ -5,12 +5,12 @@
 
 // GPA 2 own Firebase project (separate database and rules).
 const firebaseConfig = {
-  apiKey: "NEW_API_KEY",
-  authDomain: "NEW_PROJECT.firebaseapp.com",
-  projectId: "NEW_PROJECT",
-  storageBucket: "NEW_PROJECT.firebasestorage.app",
-  messagingSenderId: "NEW_SENDER",
-  appId: "NEW_APP_ID"
+  apiKey: "AIzaSyAsX0FXKZHffNScr7Fr-L2gGb_gXjpFe6g",
+  authDomain: "gpa2-hti.firebaseapp.com",
+  projectId: "gpa2-hti",
+  storageBucket: "gpa2-hti.firebasestorage.app",
+  messagingSenderId: "269680957234",
+  appId: "1:269680957234:web:6c8eb00609ebe81067a92b"
 };
 
 // Old project: read-only source for the one-time import of existing students.

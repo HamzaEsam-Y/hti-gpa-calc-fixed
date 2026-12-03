@@ -244,7 +244,7 @@
   <!-- ============================================================== -->
   <!-- 3. ACADEMIC TRANSCRIPT MODAL (سجل المواد والتقديرات لكل سنة وترم) -->
   <!-- ============================================================== -->
-  <div id="transcript-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+  <div id="transcript-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-1.5 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-200">
       
       <!-- Modal Header -->
@@ -254,7 +254,7 @@
             <i data-lucide="scroll-text" class="w-6 h-6"></i>
           </div>
           <div>
-            <h3 class="text-base sm:text-lg font-black flex items-center gap-2">
+            <h3 class="text-sm sm:text-lg font-black flex items-center gap-2 flex-wrap">
               <span>السجل الأكاديمي التراكمي الشامل (Official Transcript)</span>
               <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-full font-mono">134 Hrs</span>
             </h3>
@@ -313,21 +313,21 @@
   <!-- 4. PAST COURSES CHECKLIST MODAL (تحديد المقررات السابقة للفرق 2 و 3 و 4) -->
   <!-- ============================================================== -->
   <div id="past-courses-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-    <div class="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-200">
+    <div class="bg-white rounded-2xl sm:rounded-3xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col h-[97vh] sm:h-auto sm:max-h-[94vh] animate-in fade-in zoom-in-95 duration-200">
       
       <!-- Modal Header -->
-      <div class="bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 text-white p-5 sm:p-6 border-b border-emerald-500/20 shrink-0">
+      <div class="bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 text-white p-3 sm:p-5 border-b border-emerald-500/20 shrink-0">
         <div class="flex items-center justify-between gap-4">
           <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-2xl bg-emerald-500 text-slate-950 flex items-center justify-center font-black text-2xl shadow-lg shadow-emerald-500/30">
-              <i data-lucide="check-check" class="w-6 h-6"></i>
+            <div class="w-9 h-9 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center font-black text-xl shadow-lg shadow-emerald-500/30 shrink-0">
+              <i data-lucide="check-check" class="w-5 h-5"></i>
             </div>
             <div>
               <h3 class="text-base sm:text-lg font-black flex items-center gap-2">
                 <span>تحديد المقررات السابقة المجتازة بنجاح</span>
                 <span id="pastModalBatchBadge" class="text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2.5 py-0.5 rounded-full font-bold">الفرقة الثانية</span>
               </h3>
-              <p class="text-xs text-slate-300 font-medium">خطوة إلزامية: يرجى تحديد المواد التي أنجزتها بنجاح لتفعيل شجرة المتطلبات وحساب التخرج بدقة</p>
+              <p class="hidden sm:block text-xs text-slate-300 font-medium">خطوة إلزامية: يرجى تحديد المواد التي أنجزتها بنجاح لتفعيل شجرة المتطلبات وحساب التخرج بدقة</p>
             </div>
           </div>
 
@@ -337,7 +337,7 @@
         </div>
 
         <!-- Quick actions and counters -->
-        <div class="mt-4 pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+        <div class="mt-2 pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="flex items-center gap-2">
             <button type="button" onclick="selectAllPastCourses(true)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition shadow-xs flex items-center gap-1.5">
               <i data-lucide="check" class="w-3.5 h-3.5"></i>
@@ -357,18 +357,18 @@
       </div>
 
       <!-- بانر تنبيه إجباري (يظهر فقط عند أول دخول) -->
-      <div id="pastModalMandatoryBanner" class="hidden px-4 sm:px-6 py-3 bg-amber-50 border-b border-amber-200 shrink-0">
+      <div id="pastModalMandatoryBanner" class="hidden px-3 sm:px-6 py-2 bg-amber-50 border-b border-amber-200 shrink-0">
         <div class="flex items-center gap-2.5">
-          <span class="text-xl shrink-0">⚠️</span>
+          <span class="text-base shrink-0">⚠️</span>
           <div>
             <p class="text-xs font-black text-amber-900">خطوة إجبارية — لا يمكن المتابعة قبل تحديد مقرراتك</p>
-            <p class="text-[11px] text-amber-800 font-medium mt-0.5">يرجى تحديد جميع المقررات التي اجتزتها بنجاح في السنوات السابقة، ثم اضغط "تأكيد وحفظ".</p>
+            <p class="text-[11px] text-amber-800 font-medium mt-0.5">يرجى تحديد جميع المقررات التي اجتزتها بنجاح في السنوات السابقة، ثم اضغط "حفظ المقررات".</p>
           </div>
         </div>
       </div>
 
       <!-- Search & Add Bar in Past Courses Modal -->
-      <div class="px-4 sm:px-6 py-3 bg-white border-b border-slate-200 shrink-0">
+      <div class="px-3 sm:px-6 py-2 bg-white border-b border-slate-200 shrink-0">
         <div class="relative">
           <input type="text" id="pastCoursesSearchInput" oninput="filterPastCoursesModal(this.value)" placeholder="🔍 ابحث بكود المادة أو اسمها (أو اكتب اسم مادة لإضافتها إذا لم تكن موجودة بالقائمة)..." class="w-full text-xs font-bold pr-9 pl-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
           <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-2.5"></i>
@@ -388,19 +388,19 @@
       </div>
 
       <!-- Checklist Body -->
-      <div id="pastCoursesListContainer" class="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1 bg-slate-50/50">
+      <div id="pastCoursesListContainer" class="p-2.5 sm:p-4 overflow-y-auto space-y-3 flex-1 bg-slate-50/50 overscroll-contain">
         <!-- Rendered dynamically by renderPastCoursesChecklist() -->
       </div>
 
       <!-- Modal Footer -->
-      <div class="p-4 sm:p-5 bg-white border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
-        <div class="text-xs text-slate-500 text-center sm:text-right">
+      <div class="p-2.5 sm:p-4 bg-white border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 shrink-0">
+        <div class="hidden sm:block text-xs text-slate-500 text-center sm:text-right">
           💡 يمكنك دائماً تعديل أي مقرر أو تقديره لاحقاً من سجل المقررات الأكاديمي.
         </div>
 
         <button type="button" onclick="savePastCoursesSelection()" class="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white font-black text-sm rounded-xl shadow-lg shadow-emerald-600/20 transition-all transform active:scale-95">
           <i data-lucide="check-circle" class="w-4 h-4"></i>
-          <span>تأكيد وحفظ المقررات المجتازة والانتقال لدراستك</span>
+          <span>حفظ المقررات</span>
         </button>
       </div>
 
@@ -1327,5 +1327,14 @@
   <script src="js/ui.js"></script>
   <script src="js/pdf-export.js"></script>
   <script src="js/main.js"></script>
+  <style>
+    /* GPA 2: past-courses modal - fill the screen, bigger list, denser but larger rows */
+    #pastCoursesListContainer > div { padding: 10px 11px; }
+    #pastCoursesListContainer > div > .grid { gap: 6px; }
+    #past-courses-modal .past-course-row { padding: 7px 9px; gap: 6px; }
+    #past-courses-modal .past-course-row strong { font-size: 13px; line-height: 1.35; }
+    #past-courses-modal .past-course-row .font-mono { font-size: 11.5px; }
+    #past-courses-modal .past-course-checkbox { width: 19px; height: 19px; }
+  </style>
 </body>
 </html>

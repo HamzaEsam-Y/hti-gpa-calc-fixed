@@ -1352,7 +1352,7 @@
     }
   </style>
   <script>
-    /* GPA 2: tab strip - edge fade + gentle auto-cycle that stops for good once the student touches it */
+    /* GPA 2: tab strip - edge fade + gentle auto-cycle that pauses while the student touches it and picks up again 5s later */
     (function () {
       var strip = document.getElementById('tabs-scroller');
       if (!strip) return;
@@ -1372,26 +1372,15 @@
       window.addEventListener('resize', updateFade);
       updateFade();
 
-      var KEY = 'hti_tabs_cycle_v1';
-      var seen = false;
-      try { seen = localStorage.getItem(KEY) === '1'; } catch (e) {}
       var reduce = false;
       try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
       var max = strip.scrollWidth - strip.clientWidth;
-      if (seen || reduce || max < 50) return;
+      if (reduce || max < 50) return;
 
-      var stopped = false, timer = null, raf = null;
-      function stop() {
-        if (stopped) return;
-        stopped = true;
-        if (timer) clearTimeout(timer);
-        if (raf) cancelAnimationFrame(raf);
-        try { localStorage.setItem(KEY, '1'); } catch (e) {}
-      }
-      ['pointerdown', 'touchstart', 'touchmove', 'wheel', 'keydown'].forEach(function (ev) {
-        strip.addEventListener(ev, stop, { passive: true });
-      });
-      strip.addEventListener('mouseenter', stop);
+      try { localStorage.removeItem('hti_tabs_cycle_v1'); } catch (e) {}
+
+      var RESUME_MS = 5000;
+      var timer = null, raf = null, paused = false;
 
       function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
 
@@ -1412,10 +1401,11 @@
       })();
 
       var idx = 0, cur = 0;
+
       function animateTo(target, dur, done) {
         var from = cur, start = null;
         function frame(now) {
-          if (stopped) return;
+          if (paused) return;
           if (start === null) start = now;
           var t = Math.min(1, (now - start) / dur);
           cur = from + (target - from) * ease(t);
@@ -1433,16 +1423,48 @@
       }
 
       function step() {
-        if (stopped) return;
+        if (paused) return;
         animateTo(stops[idx], 700, function () {
-          if (stopped) return;
+          if (paused) return;
           timer = setTimeout(function () {
-            if (stopped) return;
+            if (paused) return;
             idx = (idx + 1) % stops.length;
             step();
           }, 950);
         });
       }
+
+      function pause() {
+        paused = true;
+        if (timer) { clearTimeout(timer); timer = null; }
+        if (raf) { cancelAnimationFrame(raf); raf = null; }
+        cur = Math.abs(strip.scrollLeft);
+      }
+
+      function scheduleResume() {
+        if (timer) { clearTimeout(timer); timer = null; }
+        timer = setTimeout(function () {
+          if (!paused) return;
+          paused = false;
+          cur = Math.abs(strip.scrollLeft);
+          var best = 0, bd = Infinity;
+          for (var i = 0; i < stops.length; i++) {
+            var d = Math.abs(stops[i] - cur);
+            if (d < bd) { bd = d; best = i; }
+          }
+          idx = (best + 1) % stops.length; /* carry on with the next tab, not the one it is already on */
+          step();
+        }, RESUME_MS);
+      }
+
+      ['pointerdown', 'touchstart'].forEach(function (ev) {
+        strip.addEventListener(ev, pause, { passive: true });
+      });
+      ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(function (ev) {
+        window.addEventListener(ev, scheduleResume, { passive: true });
+      });
+      strip.addEventListener('wheel', function () { pause(); scheduleResume(); }, { passive: true });
+
       timer = setTimeout(step, 900);
     })();
   </script>

@@ -516,34 +516,38 @@
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
 
     <!-- Onboarding Guidance -->
-    <div class="bg-gradient-to-r from-emerald-50 via-teal-50 to-blue-50 border border-emerald-200/90 rounded-2xl p-4 shadow-sm">
-      <div class="flex items-start gap-3">
-        <div class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow">
-          <i data-lucide="compass" class="w-5 h-5"></i>
+    <div id="guideCard" class="bg-gradient-to-r from-emerald-50 via-teal-50 to-blue-50 border border-emerald-200/90 rounded-2xl p-3 sm:p-4 shadow-sm">
+      <div class="flex items-center gap-2.5">
+        <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow">
+          <i data-lucide="compass" class="w-4 h-4 sm:w-5 sm:h-5"></i>
         </div>
-        <div class="flex-1 text-xs">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="font-extrabold text-slate-900 text-sm flex items-center gap-2">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-extrabold text-slate-900 text-[13px] sm:text-sm leading-snug flex items-center gap-1.5 min-w-0">
               <span>خريطة الاستخدام والإرشادات الأكاديمية للطالب</span>
-              <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-200/80 text-emerald-900 font-bold">دليلك الأكاديمي</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-200/80 text-emerald-900 font-bold shrink-0 hidden md:inline">دليلك الأكاديمي</span>
             </h3>
-            <span class="text-slate-500 font-medium">خطوات بسيطة لحساب ومتابعة سجلك دون تشتت:</span>
+            <button id="guideToggle" type="button" aria-expanded="false" aria-controls="guideSteps"
+                    class="md:hidden shrink-0 w-7 h-7 rounded-full bg-white/70 border border-emerald-200 text-emerald-800 flex items-center justify-center">
+              <i data-lucide="chevron-down" class="w-4 h-4 transition-transform duration-200" id="guideChevron"></i>
+            </button>
           </div>
+          <span class="hidden md:block text-xs text-slate-500 font-medium mt-0.5">خطوات بسيطة لحساب ومتابعة سجلك دون تشتت:</span>
+        </div>
+      </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
-            <div class="bg-white/80 p-2.5 rounded-xl border border-emerald-200/60 flex items-center gap-2">
-              <span class="w-5 h-5 rounded-full bg-emerald-500 text-white font-extrabold text-[11px] flex items-center justify-center shrink-0">1</span>
-              <p class="text-slate-700"><strong>ملفك الشخصي:</strong> بياناتك محفوظة في البروفايل ويمكنك تعديلها من زر البروفايل بالأعلى.</p>
-            </div>
-            <div class="bg-white/80 p-2.5 rounded-xl border border-teal-200/60 flex items-center gap-2">
-              <span class="w-5 h-5 rounded-full bg-teal-600 text-white font-extrabold text-[11px] flex items-center justify-center shrink-0">2</span>
-              <p class="text-slate-700"><strong>أضف مقررات فصولك:</strong> ابحث بكود المادة أو اسمها (عربي أو إنجليزي)، وحدد التقدير المتوقع.</p>
-            </div>
-            <div class="bg-white/80 p-2.5 rounded-xl border border-blue-200/60 flex items-center gap-2">
-              <span class="w-5 h-5 rounded-full bg-blue-600 text-white font-extrabold text-[11px] flex items-center justify-center shrink-0">3</span>
-              <p class="text-slate-700"><strong>تابع معدلك وموقعك:</strong> راقب الـ CGPA الفوري وتجنب الإنذار عبر حزمة الأدوات الذكية.</p>
-            </div>
-          </div>
+      <div id="guideSteps" class="hidden md:grid grid-cols-1 md:grid-cols-3 gap-2 md:gap-3 mt-2.5 md:mt-3 text-xs">
+        <div class="bg-white/80 p-2 md:p-2.5 rounded-xl border border-emerald-200/60 flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-emerald-500 text-white font-extrabold text-[11px] flex items-center justify-center shrink-0">1</span>
+          <p class="text-slate-700"><strong>ملفك الشخصي:</strong> بياناتك محفوظة في البروفايل ويمكنك تعديلها من زر البروفايل بالأعلى.</p>
+        </div>
+        <div class="bg-white/80 p-2 md:p-2.5 rounded-xl border border-teal-200/60 flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-teal-600 text-white font-extrabold text-[11px] flex items-center justify-center shrink-0">2</span>
+          <p class="text-slate-700"><strong>أضف مقررات فصولك:</strong> ابحث بكود المادة أو اسمها (عربي أو إنجليزي)، وحدد التقدير المتوقع.</p>
+        </div>
+        <div class="bg-white/80 p-2 md:p-2.5 rounded-xl border border-blue-200/60 flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-blue-600 text-white font-extrabold text-[11px] flex items-center justify-center shrink-0">3</span>
+          <p class="text-slate-700"><strong>تابع معدلك وموقعك:</strong> راقب الـ CGPA الفوري وتجنب الإنذار عبر حزمة الأدوات الذكية.</p>
         </div>
       </div>
     </div>
@@ -1596,6 +1600,35 @@
         window.addEventListener('load', wrap);
         setTimeout(wrap, 300);
       }
+    })();
+  </script>
+  <script>
+    (function () {
+      var KEY = 'gpa_guide_seen_v1';
+      var btn = document.getElementById('guideToggle');
+      var steps = document.getElementById('guideSteps');
+      var chev = document.getElementById('guideChevron');
+      if (!btn || !steps) return;
+
+      function setOpen(open) {
+        steps.classList.toggle('hidden', !open);
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (chev) chev.style.transform = open ? 'rotate(180deg)' : '';
+      }
+
+      var seen = false;
+      try { seen = localStorage.getItem(KEY) === '1'; } catch (e) { seen = true; }
+
+      if (!seen) {
+        setOpen(true);
+        try { localStorage.setItem(KEY, '1'); } catch (e) {}
+      } else {
+        setOpen(false);
+      }
+
+      btn.addEventListener('click', function () {
+        setOpen(steps.classList.contains('hidden'));
+      });
     })();
   </script>
 </body>

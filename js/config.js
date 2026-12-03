@@ -13,17 +13,6 @@ const firebaseConfig = {
   appId: "1:269680957234:web:6c8eb00609ebe81067a92b"
 };
 
-// Old project: read-only source for the one-time import of existing students.
-const oldFirebaseConfig = {
-  apiKey: "AIzaSyDpd3JM18bcwWYfyduVR5zTDT4xTxR_A-Q",
-  authDomain: "gpaa-c66e0.firebaseapp.com",
-  projectId: "gpaa-c66e0",
-  storageBucket: "gpaa-c66e0.firebasestorage.app",
-  messagingSenderId: "337071312380",
-  appId: "1:337071312380:web:afce41e0475fa4cac03679",
-  measurementId: "G-Q67B8L9HW6"
-};
-
 let currentUser = null;
 let isFirebaseReady = false;
 let db = null;

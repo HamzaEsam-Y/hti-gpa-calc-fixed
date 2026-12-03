@@ -11,7 +11,7 @@
         theme: {
           extend: {
             fontFamily: {
-              sans: ['Cairo', 'Tajawal', 'sans-serif'],
+              sans: ['IBM Plex Sans Arabic', 'Cairo', 'Tajawal', 'sans-serif'],
             }
           }
         }
@@ -22,7 +22,7 @@
   <!-- Google Fonts: Cairo & Tajawal -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com">
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700&family=Almarai:wght@300;400;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
 
@@ -31,8 +31,21 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 
+  <script>
+    (function () {
+      var KEY = 'gpa_theme_v1';
+      var t = null;
+      try { t = localStorage.getItem(KEY); } catch (e) {}
+      if (!t) t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      if (t === 'dark') document.documentElement.classList.add('dark');
+    })();
+  </script>
   <style>
-    body { font-family: 'Cairo', 'Tajawal', sans-serif; }
+    :root { --app-font: 'IBM Plex Sans Arabic', 'Cairo', 'Tajawal', sans-serif; --card-shadow: 0 1px 2px rgba(15,23,42,.05), 0 10px 28px -18px rgba(15,23,42,.28); }
+    body { font-family: var(--app-font) !important; }
+  </style>
+  <style>
+    body { font-family: var(--app-font) !important; }
 
     .autocomplete-items {
       position: absolute;
@@ -450,6 +463,11 @@
           <input type="file" id="backupFileInput" class="hidden" accept=".json" onchange="handleRestoreBackup(event)">
         </div>
 
+        <button id="themeToggle" onclick="toggleTheme()" title="الوضع الليلي" aria-label="تبديل الوضع الليلي"
+                class="w-9 h-9 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-200 flex items-center justify-center shrink-0">
+          <i data-lucide="moon" id="themeIcon" class="w-4 h-4"></i>
+        </button>
+
         <div id="authContainer">
           <button id="googleSignInBtn" onclick="signInWithGoogle()" class="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold transition shadow-md border border-slate-200">
             <svg class="w-4 h-4" viewBox="0 0 24 24">
@@ -577,11 +595,6 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
-          <button onclick="openTranscriptModal()" class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-md transition-all">
-            <i data-lucide="file-text" class="w-4 h-4 text-emerald-400"></i>
-            <span>سجل المقررات والدرجات (Transcript)</span>
-          </button>
-          
           <button id="progressionBtn" onclick="progressToNextYear()" class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white text-xs sm:text-sm font-extrabold shadow-md transition-all transform active:scale-95">
             <i data-lucide="arrow-left-circle" class="w-4 h-4"></i>
             <span id="progressionBtnText">هل أنهيت العام الدراسي؟ الانتقال إلى الفرقة الثانية</span>
@@ -1629,6 +1642,85 @@
       btn.addEventListener('click', function () {
         setOpen(steps.classList.contains('hidden'));
       });
+    })();
+  </script>
+  <style id="theme-layer">
+    /* ---- softer cards, rounder corners ---- */
+    .bg-white.rounded-xl, .bg-white.rounded-2xl, .bg-white.rounded-3xl {
+      box-shadow: var(--card-shadow);
+      transition: box-shadow .2s ease, transform .2s ease;
+    }
+    .bg-white.rounded-2xl, .bg-white.rounded-3xl { border-radius: 1.35rem; }
+
+    /* ---- light tap feedback on buttons ---- */
+    button, [role="button"] { transition: transform .12s ease, background-color .16s ease, box-shadow .16s ease, color .16s ease; }
+    button:active:not(:disabled), [role="button"]:active { transform: scale(.972); }
+    @media (prefers-reduced-motion: reduce) { button:active:not(:disabled), [role="button"]:active { transform: none; } }
+
+    /* ---- dark mode ---- */
+    html.dark body { background-color: #0b1220 !important; color: #e2e8f0 !important; }
+    html.dark header { border-bottom-color: rgba(16,185,129,.25) !important; }
+
+    html.dark [class*="bg-white"] { background-color: #131d31 !important; }
+    html.dark [class*="bg-slate-50"]:not([class*="bg-slate-500"]) { background-color: #0f172a !important; }
+    html.dark [class*="bg-slate-100"] { background-color: #182338 !important; }
+    html.dark [class*="bg-emerald-50"] { background-color: #0d2a23 !important; }
+    html.dark [class*="bg-teal-50"] { background-color: #0b2b2b !important; }
+    html.dark [class*="bg-blue-50"] { background-color: #101f38 !important; }
+    html.dark [class*="bg-amber-50"] { background-color: #2a2210 !important; }
+    html.dark [class*="bg-rose-50"] { background-color: #2c1418 !important; }
+    html.dark [class*="bg-emerald-100"] { background-color: #0f3a2e !important; }
+
+    html.dark .text-slate-900 { color: #f1f5f9 !important; }
+    html.dark .text-slate-800 { color: #e2e8f0 !important; }
+    html.dark .text-slate-700 { color: #cbd5e1 !important; }
+    html.dark .text-slate-600 { color: #b6c2d2 !important; }
+    html.dark .text-slate-500 { color: #94a3b8 !important; }
+    html.dark .text-slate-400 { color: #8494a8 !important; }
+    html.dark .text-emerald-900 { color: #a7f3d0 !important; }
+    html.dark .text-emerald-800 { color: #6ee7b7 !important; }
+    html.dark .text-emerald-700 { color: #6ee7b7 !important; }
+    html.dark .text-emerald-600 { color: #34d399 !important; }
+
+    html.dark [class*="border-slate-100"] { border-color: #1e2a44 !important; }
+    html.dark [class*="border-slate-200"] { border-color: #243049 !important; }
+    html.dark [class*="border-slate-300"] { border-color: #2b3956 !important; }
+    html.dark [class*="border-emerald-200"] { border-color: #1f4d3e !important; }
+    html.dark [class*="border-emerald-300"] { border-color: #276749 !important; }
+    html.dark [class*="border-teal-200"] { border-color: #1b4a4a !important; }
+    html.dark [class*="border-blue-200"] { border-color: #1e3a5f !important; }
+    html.dark [class*="border-amber-300"] { border-color: #5a4a1d !important; }
+
+    html.dark input, html.dark select, html.dark textarea {
+      background-color: #0f172a !important; color: #e2e8f0 !important; border-color: #2b3956 !important;
+    }
+    html.dark input::placeholder, html.dark textarea::placeholder { color: #64748b !important; }
+
+    html.dark .bg-gradient-to-r.from-emerald-50 {
+      background-image: linear-gradient(to right, #0d2a23, #0b2733, #101f38) !important;
+    }
+    html.dark .shadow-sm, html.dark .shadow-md, html.dark .shadow-lg {
+      box-shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -18px rgba(0,0,0,.7) !important;
+    }
+  </style>
+  <script>
+    (function () {
+      var KEY = 'gpa_theme_v1';
+      function icon(dark) {
+        var i = document.getElementById('themeIcon');
+        if (!i) return;
+        i.setAttribute('data-lucide', dark ? 'sun' : 'moon');
+        if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+        var b = document.getElementById('themeToggle');
+        if (b) b.setAttribute('title', dark ? 'الوضع النهاري' : 'الوضع الليلي');
+      }
+      window.toggleTheme = function () {
+        var dark = !document.documentElement.classList.contains('dark');
+        document.documentElement.classList.toggle('dark', dark);
+        try { localStorage.setItem(KEY, dark ? 'dark' : 'light'); } catch (e) {}
+        icon(dark);
+      };
+      icon(document.documentElement.classList.contains('dark'));
     })();
   </script>
 </body>

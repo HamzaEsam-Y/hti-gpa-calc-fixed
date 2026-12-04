@@ -36,8 +36,9 @@
       var KEY = 'gpa_theme_v1';
       var t = null;
       try { t = localStorage.getItem(KEY); } catch (e) {}
-      if (!t) t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      if (t !== 'dark') t = 'light'; /* always start light; dark only after the student taps the toggle */
       if (t === 'dark') document.documentElement.classList.add('dark');
+      document.documentElement.style.colorScheme = (t === 'dark') ? 'dark' : 'light';
     })();
   </script>
   <style>
@@ -84,6 +85,21 @@
       animation: savePulse 1.5s infinite;
     }
 
+
+    /* ---- phone in landscape: give the transcript modal room for the records ---- */
+    @media (orientation: landscape) and (max-height: 500px) {
+      #transcript-modal { padding: 4px !important; }
+      #transcript-modal > div { max-height: 98vh !important; border-radius: 1rem !important; }
+      #transcript-modal > div > div:first-child { padding: 6px 12px !important; gap: 8px !important; }
+      #transcript-modal > div > div:first-child p { display: none !important; }
+      #transcript-modal > div > div:first-child .w-12 { width: 1.75rem !important; height: 1.75rem !important; border-radius: .5rem !important; }
+      #transcript-modal > div > div:first-child h3 { font-size: .8rem !important; }
+      #transcript-modal > div > div:first-child button { padding-top: .3rem !important; padding-bottom: .3rem !important; }
+      #transcript-modal > div > div:nth-child(2) { padding: 6px 12px !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px !important; }
+      #transcript-modal > div > div:nth-child(2) span { margin-bottom: 0 !important; }
+      #transcript-modal > div > div:last-child { display: none !important; }
+      #transcriptContentBody { padding: 10px 12px !important; }
+    }
     @media print {
       body * {
         visibility: hidden !important;
@@ -114,6 +130,9 @@
       button, .no-print {
         display: none !important;
       }
+      /* visibility:hidden keeps the hidden page's height, which printed 2 blank pages after the record; remove the rest of the page from the print layout instead */
+      html, body { height: auto !important; min-height: 0 !important; overflow: visible !important; }
+      body > *:not(#transcript-modal) { display: none !important; }
     }
   </style>
   <link rel="stylesheet" href="css/app.css">
@@ -1788,6 +1807,7 @@
       window.toggleTheme = function () {
         var dark = !document.documentElement.classList.contains('dark');
         document.documentElement.classList.toggle('dark', dark);
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
         try { localStorage.setItem(KEY, dark ? 'dark' : 'light'); } catch (e) {}
         icon(dark);
       };

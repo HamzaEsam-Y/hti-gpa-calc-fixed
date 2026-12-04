@@ -179,7 +179,7 @@ function calculateHistoricalSummaryUpTo(targetBatch) {
         const prevGpaInput = document.getElementById("prevGpaInput");
         if (prevHoursInput && prevGpaInput) {
           prevHoursInput.value = summary.earnedHours > 0 ? summary.earnedHours : "";
-          prevGpaInput.value = summary.earnedHours > 0 ? String(+summary.cgpa.toFixed(4)) : "";
+          prevGpaInput.value = summary.earnedHours > 0 ? String(+summary.cgpa.toFixed(6)) : "";
           // نحفظ الساعات المحاولة (تشمل الراسب غير المعاد) كي لا يسقط وزنه من التراكمي بعد الانتقال
           window.prevAttemptedHours = engineAttempted;
           window.prevAttemptedFor = summary.earnedHours;
@@ -806,6 +806,7 @@ if (!foundRecord && laterTermOnly) { return { status: "not_taken", prereqCode, p
       const countedCompulsory = Math.min(104, compulsoryEarned) + countedProject; // الإجباري 110 شامل مشروع التخرج
       const countedElective = Math.min(24, electiveEarned); // الالتزام بسقف 24 ساعة للمقررات الاختيارية المحددة باللائحة
       const gradCountedEarned = countedCompulsory + countedElective;
+      window.__gradCounted = gradCountedEarned;
 
       const totalReq = 134;
       const remainingHours = Math.max(0, totalReq - gradCountedEarned);
@@ -2022,7 +2023,12 @@ function checkPastCoursesRequirement() {
       document.getElementById("transcriptStudentName").innerText = name;
       document.getElementById("transcriptStudentCode").innerText = code;
       document.getElementById("transcriptCgpa").innerText = cgpa;
-      document.getElementById("transcriptHours").innerText = `${hours} من 134 ساعة`;
+      // الساعات المحتسبة للتخرج (الاختياري بسقف 24) من 134؛ لو الإجمالي المجتاز أكبر نكتبه بجانبها بدل ما يظهر "182 من 134"
+      const _gc = (typeof window.__gradCounted === "number") ? window.__gradCounted : null;
+      const _hrs = parseFloat(hours) || 0;
+      document.getElementById("transcriptHours").innerText = (_gc !== null && _hrs > _gc)
+        ? `${_gc} من 134 ساعة (إجمالي المجتاز ${hours})`
+        : `${hours} من 134 ساعة`;
 
       const container = document.getElementById("transcriptContentBody");
       container.innerHTML = "";

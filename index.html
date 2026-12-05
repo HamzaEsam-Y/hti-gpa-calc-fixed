@@ -1389,7 +1389,7 @@
   </style>
   <script>
     /* GPA 2: tab strip - edge fade + gentle auto-cycle. It pauses only while a finger is on the strip itself
-       and picks up again 5s after the finger lifts. Scrolling the page does not stop it. */
+       and picks up again 2s after the last movement, so a drag holds. Scrolling the page does not stop it. */
     (function () {
       var strip = document.getElementById('tabs-scroller');
       if (!strip) return;
@@ -1416,7 +1416,7 @@
 
       try { localStorage.removeItem('hti_tabs_cycle_v1'); } catch (e) {}
 
-      var RESUME_MS = 5000;   /* how long after the finger lifts the cycle picks up */
+      var RESUME_MS = 2000;   /* how long after the last movement the cycle picks up */
       var STEP_MS = 700;      /* glide time to the next tab */
       var HOLD_MS = 950;      /* pause on each tab */
       var TICK_MS = 30;       /* timer driven, so the strip keeps moving while the page is being scrolled */
@@ -1504,7 +1504,14 @@
         clearTimers();
         paused = false;
         cur = Math.abs(strip.scrollLeft);
-        idx = (nearestIndex() + 1) % stops.length;
+        var n = stops.length;
+        var i = nearestIndex();
+        /* the cycle carries on in the direction he was dragging, so it never jumps back under him.
+           at the start of the strip there is nothing further back, so it carries on forwards instead
+           of sweeping across the whole strip. */
+        var next = lastDir < 0 ? i - 1 : i + 1;
+        if (next < 0) next = 1;
+        idx = ((next % n) + n) % n;
         step();
       }
 
@@ -1517,40 +1524,55 @@
         }, RESUME_MS);
       }
 
-      /* only a finger that lands on the strip itself pauses the cycle */
+      /* a touch or a pointer that lands on the strip itself pauses the cycle and keeps it paused
+         until he lifts his finger - nothing moves the strip under him meanwhile */
+      var interacting = false;
+      var lastCur = 0, lastDir = 1;
+
+      function stripPos() { return Math.abs(strip.scrollLeft); }
+
+      function beginInteraction() {
+        interacting = true;
+        onStrip = true;
+        pause();
+        lastCur = stripPos();
+      }
+
+      function endInteraction() {
+        if (!interacting) return;
+        interacting = false;
+        onStrip = false;
+        resumeLater();
+      }
+
       strip.addEventListener('touchstart', function (e) {
         var t = e.touches && e.touches[0];
-        onStrip = true;
         if (t) { startX = t.clientX; startY = t.clientY; }
-        pause();
+        beginInteraction();
       }, { passive: true });
       strip.addEventListener('pointerdown', function (e) {
-        onStrip = true;
         startX = e.clientX; startY = e.clientY;
-        pause();
+        beginInteraction();
       }, { passive: true });
 
-      /* a finger that starts on the strip and then scrolls the page is not a strip touch: carry on at once */
-      function checkGesture(x, y) {
-        if (!onStrip || !paused) return;
-        var dy = y - startY, dx = x - startX;
-        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
-          onStrip = false;
-          resumeNow();
-        }
-      }
-      strip.addEventListener('touchmove', function (e) {
-        var t = e.touches && e.touches[0];
-        if (t) checkGesture(t.clientX, t.clientY);
-      }, { passive: true });
-      strip.addEventListener('pointermove', function (e) {
-        checkGesture(e.clientX, e.clientY);
+      /* every scroll of his own (finger drag or momentum) records the direction and restarts the wait,
+         so the cycle only picks up once the strip has been still for RESUME_MS */
+      strip.addEventListener('scroll', function () {
+        if (!paused) return;
+        var p = stripPos();
+        var d = p - lastCur;
+        if (Math.abs(d) > 1) lastDir = d > 0 ? 1 : -1;
+        lastCur = p;
+        resumeLater();
       }, { passive: true });
 
-      window.addEventListener('touchend', function () { onStrip = false; resumeLater(); }, { passive: true });
-      window.addEventListener('pointerup', function () { onStrip = false; resumeLater(); }, { passive: true });
-      window.addEventListener('touchcancel', function () { onStrip = false; resumeNow(); }, { passive: true });
-      window.addEventListener('pointercancel', function () { onStrip = false; resumeNow(); }, { passive: true });
+      window.addEventListener('touchend', endInteraction, { passive: true });
+      window.addEventListener('touchcancel', endInteraction, { passive: true });
+      window.addEventListener('pointerup', function (e) {
+        if (e.pointerType !== 'touch') endInteraction();
+      }, { passive: true });
+      /* pointercancel fires when the browser takes the gesture over for native scrolling -
+         his finger is still down, so the cycle must stay paused */
       strip.addEventListener('wheel', function () { pause(); resumeLater(); }, { passive: true });
 
       holdTimer = setTimeout(step, 900);

@@ -392,7 +392,7 @@
             onfocus="handleCourseSearchInput(event, '${rId}', true)"
             oninput="handleCourseSearchInput(event, '${rId}', true)"
             onkeydown="handleCourseSearchKeydown(event, '${rId}')"
-            class="w-full text-xs font-semibold px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:outline-none">
+            class="w-full text-xs font-semibold px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
           <div id="autocomplete_${rId}" class="autocomplete-items hidden"></div>
         </td>
         <td class="p-2 text-center" data-label="الساعات">
@@ -478,7 +478,7 @@
       const worstCgpa = Math.max(0.00, worstPoints / totalHours);
 
       resDiv.classList.remove("hidden");
-      resDiv.className = "mt-4 p-4 rounded-xl border border-purple-200 bg-purple-50 text-purple-950 text-sm leading-relaxed";
+      resDiv.className = "mt-4 p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-950 text-sm leading-relaxed";
       resDiv.innerHTML = `
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
           <div class="p-3 bg-white rounded-xl border border-emerald-200 shadow-sm">

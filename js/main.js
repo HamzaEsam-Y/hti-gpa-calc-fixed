@@ -2490,8 +2490,6 @@ function checkPastCoursesRequirement() {
 document.addEventListener("DOMContentLoaded", () => {
       loadCustomCoursesFromStorage();
       buildSemestersUI();
-      addBestWorstCourseRow();
-      addBestWorstCourseRow();
       loadAllStateFromStorage();
       handleBatchChange(false);
       updateYearTabsUI();

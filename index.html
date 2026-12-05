@@ -1031,7 +1031,7 @@
           </div>
         </div>
 
-        <button onclick="calculateRetakeTool()" class="mt-4 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-lg shadow transition">محاكاة أثر الإعادة على المعدل الجديد</button>
+        <button onclick="calculateRetakeTool()" class="mt-4 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow transition">محاكاة أثر الإعادة على المعدل الجديد</button>
         <div id="t3_result" class="hidden mt-4 p-4 rounded-xl border text-sm font-medium"></div>
       </div>
 
@@ -1340,7 +1340,7 @@
   </main>
 
   <!-- History State Dock (Undo / Redo) -->
-  <div class="history-dock no-print" title="سجل التراجع والاستعادة">
+  <div class="history-dock no-print is-idle" title="سجل التراجع والاستعادة">
     <button id="globalUndoBtn" type="button" onclick="historyManager.undo()" class="history-btn opacity-50 cursor-not-allowed" title="تراجع خطوة للخلف (Ctrl+Z)" disabled>
       <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
       <span>تراجع</span>
@@ -1665,7 +1665,7 @@
   </script>
   <style id="dock-clearance">
     /* keep the last card clear of the fixed undo/redo dock */
-    main { padding-bottom: 5.5rem !important; }
+    main { padding-bottom: 7rem !important; }
   </style>
   <style id="theme-layer">
     /* ---- softer cards, rounder corners ---- */
@@ -1718,6 +1718,7 @@
       background-color: #0f172a !important; color: #e2e8f0 !important; border-color: #2b3956 !important;
     }
     html.dark input::placeholder, html.dark textarea::placeholder { color: #64748b !important; }
+    html:not(.dark) input::placeholder, html:not(.dark) textarea::placeholder { color: #64748b !important; }
 
     html.dark .bg-gradient-to-r.from-emerald-50 {
       background-image: linear-gradient(to right, #0d2a23, #0b2733, #101f38) !important;

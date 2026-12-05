@@ -158,6 +158,18 @@
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
 }
 
+.history-dock {
+  transition: opacity .2s ease, transform .2s ease, visibility .2s ease;
+}
+
+/* الكبسولة تختفي وهي فاضية (مفيش تراجع ولا إعادة) عشان متغطيش أي زر في الكارت */
+.history-dock.is-idle {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(10px);
+}
+
 .history-btn {
   display: inline-flex;
   align-items: center;

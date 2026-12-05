@@ -318,6 +318,11 @@ class HistoryManager {
       redoBtn.classList.toggle("opacity-50", !canRedo);
       redoBtn.classList.toggle("cursor-not-allowed", !canRedo);
     }
+
+    const dock = document.querySelector(".history-dock");
+    if (dock) {
+      dock.classList.toggle("is-idle", !(canUndo || canRedo));
+    }
   }
 }
 
